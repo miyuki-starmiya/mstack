@@ -9,6 +9,8 @@
   "homepage": "https://github.com/miyuki-starmiya/mstack",
   "repository": "https://github.com/miyuki-starmiya/mstack",
   "license": "MIT",
-  "keywords": ["skills", "workflow"],
-  "skills": "./skills/"
+  "keywords": [
+    "skills",
+    "workflow"
+  ]
 }

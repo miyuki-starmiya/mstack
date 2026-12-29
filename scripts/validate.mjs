@@ -6,7 +6,7 @@ const read = (path) => JSON.parse(readFileSync(new URL(`../${path}`, import.meta
 
 const claude = read(".claude-plugin/plugin.json");
 const cursor = read(".cursor-plugin/plugin.json");
-const marketplace = read(".claude-plugin/marketplace.json");
+const marketplaces = [".claude-plugin/marketplace.json", ".cursor-plugin/marketplace.json"];
 
 const errors = [];
 for (const key of ["name", "version", "description", "license"]) {
@@ -14,11 +14,13 @@ for (const key of ["name", "version", "description", "license"]) {
     errors.push(`${key}: .claude-plugin=${JSON.stringify(claude[key])} .cursor-plugin=${JSON.stringify(cursor[key])}`);
   }
 }
-const entry = marketplace.plugins?.find((p) => p.name === claude.name);
-if (!entry) {
-  errors.push(`.claude-plugin/marketplace.json has no plugin named ${claude.name}`);
-} else if (entry.description !== claude.description) {
-  errors.push(`marketplace description differs from plugin.json`);
+for (const path of marketplaces) {
+  const entry = read(path).plugins?.find((p) => p.name === claude.name);
+  if (!entry) {
+    errors.push(`${path} has no plugin named ${claude.name}`);
+  } else if (entry.description !== claude.description) {
+    errors.push(`${path}: description differs from plugin.json`);
+  }
 }
 
 if (errors.length > 0) {

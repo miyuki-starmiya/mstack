@@ -13,7 +13,21 @@ Agent skills distributed as a plugin for both Claude Code and Cursor. One reposi
 
 ### Cursor
 
-The install steps for Cursor are still being confirmed.
+Cursor cannot install a plugin from a GitHub URL in the editor. Copy the repository into the local plugins folder instead:
+
+```sh
+git clone https://github.com/miyuki-starmiya/mstack ~/.cursor/plugins/local/mstack
+```
+
+Then run **Developer: Reload Window**. On Enterprise plans, an admin must first turn on "Allow local plugin imports".
+
+The Cursor CLI can add this repository as a marketplace. Run `cursor-agent`, type `/plugin`, and install mstack from the Marketplace tab:
+
+```sh
+cursor-agent plugin marketplace add https://github.com/miyuki-starmiya/mstack
+```
+
+On Teams and Enterprise plans, an admin can import this repository under Dashboard → Plugins & MCPs → Import from a repository.
 
 ## Development
 

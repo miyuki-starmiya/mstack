@@ -1,0 +1,16 @@
+{
+  "name": "mstack",
+  "owner": {
+    "name": "miyuki-starmiya"
+  },
+  "metadata": {
+    "description": "Marketplace for mstack, agent skills for Claude Code and Cursor."
+  },
+  "plugins": [
+    {
+      "name": "mstack",
+      "source": ".",
+      "description": "Agent skills for Claude Code and Cursor."
+    }
+  ]
+}
