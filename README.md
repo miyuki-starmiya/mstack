@@ -35,10 +35,10 @@ A pre-commit hook run by [lefthook](https://lefthook.dev) runs `node scripts/val
 
 ```sh
 mise install
-mise exec -- npm ci
+mise exec -- npm install
 ```
 
-`npm ci` installs lefthook and writes the hook to `.git/hooks`. All worktrees of the clone share that hook.
+`npm install` installs lefthook and writes the hook to `.git/hooks`. All worktrees of the clone share that hook. Do not commit a lockfile: Claude Code installs the dependencies of a plugin that has one, so everyone who installs mstack would download lefthook.
 
 The two manifests must carry the same `name`, `version`, `description` and `license`. Bump the version in both, then check:
 
