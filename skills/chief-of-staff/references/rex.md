@@ -33,7 +33,7 @@ staff3_block=$(printf '%s' "$created" | jq -er '.block_ids[0]')
 rex block rename "$staff3_block" staff-3
 ```
 
-同じタブの 2〜4 個目は、`rex split -b <そのタブの staff の block> --split=right|below --label staff-<N> --focus=false -c "$PWD" --json` で置く。新しい block の ID は `.block_ids[0]`。
+同じタブの 2〜3 個目は、`rex split -b <そのタブの staff の block> --split=right|below --label staff-<N> --focus=false -c "$PWD" --json` で置く。新しい block の ID は `.block_ids[0]`。
 
 ## タスクを渡す
 

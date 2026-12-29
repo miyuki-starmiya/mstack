@@ -32,7 +32,7 @@ herdr pane split <staff-1 のペイン> --direction down --cwd "$PWD" --no-focus
 herdr tab create --workspace "$HERDR_WORKSPACE_ID" --label staff --cwd "$PWD" --no-focus
 ```
 
-タブは `.result.tab`、最初のペインは `.result.root_pane` に入っている。同じタブの 2〜4 個目は、そのタブの staff のペインを `herdr pane split <ペイン> --direction right|down --cwd "$PWD" --no-focus` で分割して置く。
+タブは `.result.tab`、最初のペインは `.result.root_pane` に入っている。同じタブの 2〜3 個目は、そのタブの staff のペインを `herdr pane split <ペイン> --direction right|down --cwd "$PWD" --no-focus` で分割して置く。
 
 ## タスクを渡す
 
