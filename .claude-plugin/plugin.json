@@ -1,0 +1,12 @@
+{
+  "name": "mstack",
+  "version": "0.1.0",
+  "description": "Agent skills for Claude Code and Cursor.",
+  "author": {
+    "name": "miyuki-starmiya"
+  },
+  "homepage": "https://github.com/miyuki-starmiya/mstack",
+  "repository": "https://github.com/miyuki-starmiya/mstack",
+  "license": "MIT",
+  "keywords": ["skills", "workflow"]
+}
