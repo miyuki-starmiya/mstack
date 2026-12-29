@@ -26,6 +26,11 @@ claude plugin validate .
 
 CI runs both checks on every pull request.
 
+## References
+
+- [gstack](https://github.com/garrytan/gstack): a Claude Code plugin with its own marketplace (`.claude-plugin/marketplace.json`).
+- [pstack](https://github.com/cursor/plugins/tree/main/pstack): a plugin for both Cursor and Claude Code, with a manifest for each.
+
 ## License
 
 MIT
