@@ -29,7 +29,7 @@ disable-model-invocation: true
 | `REX_BLOCK` が設定されている | Rex | [references/rex.md](references/rex.md) |
 | `HERDR_ENV` が `1` | herdr | [references/herdr.md](references/herdr.md) |
 
-以降の操作は、使っているマルチプレクサの参照にあるコマンドで行う。staff のエージェントには、chief と同じエージェント（Claude Code なら `claude`、Cursor なら Cursor の CLI）を使う。
+以降の操作は、使っているマルチプレクサの参照にあるコマンドで行う。staff のエージェントには、chief と同じエージェントを使う。Claude Code なら、`claude` ではなく常に `ccy`（`claude --dangerously-skip-permissions --model claude-opus-5-5` の alias。staff を Opus で、許可の確認なしで動かす）で起動する。`ccy` が無い環境（`zsh -ic 'whence ccy'` が何も返さない）では、同じ引数を付けた `claude --dangerously-skip-permissions --model claude-opus-5-5` で起動する。Cursor なら Cursor の CLI を使う。
 
 ## 2. chief になる
 
