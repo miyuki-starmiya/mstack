@@ -1,0 +1,4 @@
+node_modules/
+# No lockfile: with one next to package.json, Claude Code installs these packages for everyone who installs the plugin.
+package-lock.json
+bun.lock

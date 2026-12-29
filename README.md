@@ -31,6 +31,15 @@ On Teams and Enterprise plans, an admin can import this repository under Dashboa
 
 ## Development
 
+A pre-commit hook run by [lefthook](https://lefthook.dev) runs `node scripts/validate.mjs` and `claude plugin validate .`. It needs [mise](https://mise.jdx.dev) and the `claude` command. To turn it on in your clone:
+
+```sh
+mise install
+mise exec -- npm install
+```
+
+`npm install` installs lefthook and writes the hook to `.git/hooks`. All worktrees of the clone share that hook. Do not commit a lockfile: Claude Code installs the dependencies of a plugin that has one, so everyone who installs mstack would download lefthook.
+
 The two manifests must carry the same `name`, `version`, `description` and `license`. Bump the version in both, then check:
 
 ```sh
