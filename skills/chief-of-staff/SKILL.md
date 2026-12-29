@@ -86,8 +86,25 @@ staff のペインで、chief と同じ cwd でエージェントを起動し、
 
 ## 6. 進捗を管理する
 
-- `REPORT_DIR` の `*.question.md` と `*.done.md` が増えるのを待つ。ポーリングで待つより、バックグラウンドの監視（`Monitor` など）を使う。
-- **question が来たら**: 中身をユーザーにそのまま近い形で聞く。答えをもらったら、その staff のペインに送る。question のファイルは読んだら消す。
+- `REPORT_DIR` の `*.question.md` と `*.done.md` が増えるのを待つ。chief が手元で繰り返し確かめるのではなく、次のコマンドをバックグラウンドの監視（`Monitor` など）で動かす。新しく現れたファイルの名前が 1 行ずつ出る。`<REPORT_DIR>` は実際のパスに置き換える。
+
+  ```bash
+  bash -c 'shopt -s nullglob
+  prev=" "
+  while :; do
+    cur=" "
+    for f in "$1"/*.question.md "$1"/*.done.md; do
+      name=${f##*/}
+      cur="$cur$name "
+      case "$prev" in *" $name "*) ;; *) echo "$name" ;; esac
+    done
+    prev=$cur
+    sleep 5
+  done' _ '<REPORT_DIR>'
+  ```
+
+- **glob を zsh でそのまま使わない。** zsh は一致するファイルが無い glob をエラー（`no matches found`）にするので、まだ報告が無い時点で監視が exit 1 で止まる。上のように `bash -c` で包み、`shopt -s nullglob` を付ける。
+- **question が来たら**: 中身をユーザーにそのまま近い形で聞く。question のファイルは読んだらすぐ消し（同じ staff の次の質問を監視が拾えるように）、答えをもらったらその staff のペインに送る。
 - **done が来たら**: 読んで、ユーザーに 1〜3 行で伝える。そのペインを閉じ、4. の決まりで空きを詰める。
 - **staff の様子がおかしいとき**（長く動きが無い、許可を求める画面で止まっている）: ペインの出力を末尾だけ読んで状態を確かめる。許可の画面なら、何を許可するかをユーザーに聞いてから答える。chief が勝手に許可しない。
 - ユーザーに聞かれたら、タスクの一覧（名前、内容、状態: 待ち / 作業中 / 質問中 / 完了）を表で出す。
