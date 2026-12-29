@@ -1,0 +1,9 @@
+# Refer for explanation to following link:
+# https://lefthook.dev/configuration/
+
+pre-commit:
+  commands:
+    validate:
+      run: mise exec -- node scripts/validate.mjs
+    plugin-validate:
+      run: claude plugin validate .
