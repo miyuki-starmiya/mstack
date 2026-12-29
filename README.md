@@ -38,6 +38,17 @@ node scripts/validate.mjs
 claude plugin validate .
 ```
 
+`scripts/validate.mjs` needs no dependencies. Besides the manifests, it checks every `skills/*/SKILL.md` and prints one `file: item: reason` line per failure:
+
+- The file is under 500 lines.
+- `name` is present, kebab-case, at most 64 characters, and the same as the directory name.
+- `description` is present, at most 1024 characters, and has no `<` or `>`.
+- `compatibility`, if set, is at most 500 characters.
+- None of these three values is an unquoted string containing `": "`.
+- Relative Markdown links in the body point to files that exist.
+
+The limits come from the [Agent Skills specification](https://agentskills.io/specification), the [Claude Code skills docs](https://code.claude.com/docs/en/skills) and, for angle brackets, `quick_validate.py` in Anthropic's skill-creator plugin. Run `claude plugin validate .` too: it reports frontmatter that does not parse as YAML, which the script does not.
+
 ## References
 
 - [gstack](https://github.com/garrytan/gstack): a Claude Code plugin with its own marketplace (`.claude-plugin/marketplace.json`).
