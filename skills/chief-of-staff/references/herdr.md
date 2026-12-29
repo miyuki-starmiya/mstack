@@ -26,7 +26,7 @@ chief のタブの 2 個目（1 個目の下）:
 herdr pane split <staff-1 のペイン> --direction down --cwd "$PWD" --no-focus
 ```
 
-3 個目からの `staff` タブ:
+常駐が 2 人とも作業中のときの `staff` タブ（例は 3 人目）:
 
 ```sh
 herdr tab create --workspace "$HERDR_WORKSPACE_ID" --label staff --cwd "$PWD" --no-focus
@@ -44,6 +44,16 @@ herdr agent prompt staff-1 "$(cat "$REPORT_DIR/staff-1.task.md")"
 ```
 
 `--kind` は chief と同じエージェント（Claude Code なら `claude`、Cursor なら `cursor`）。chief はほかの staff も見るので、`prompt` に `--wait` は付けない。
+
+## 待機中の常駐に続けて渡す
+
+エージェントは動いたままなので、`agent start` はしない。次の指示を `$REPORT_DIR/staff-<N>.task.md` に上書きして、`prompt` で送る。
+
+```sh
+herdr agent prompt staff-<N> "$(cat "$REPORT_DIR/staff-<N>.task.md")"
+```
+
+question への答えも `herdr agent prompt` で送る。
 
 ## 様子を見る
 
