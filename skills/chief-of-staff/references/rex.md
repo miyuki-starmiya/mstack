@@ -37,12 +37,14 @@ rex block rename "$staff3_block" staff-3
 
 ## タスクを渡す
 
-ペインはシェルで開くので、エージェントを起動してから指示を送る。Claude Code なら、指示を起動時の引数で渡せる。
+ペインはシェルで開くので、エージェントを起動してから指示を送る。Claude Code なら `ccy` で起動し、指示を起動時の引数で渡す。`ccy` は zsh の alias で、ペインの対話シェルに打ち込むので展開される（chief の Bash ツールのシェルでは読み込まれないので、chief が直接は呼ばない）。
 
 ```sh
-rex send -b "$block" "claude \"\$(cat '$REPORT_DIR/staff-<N>.task.md')\"" &&
+rex send -b "$block" "ccy \"\$(cat '$REPORT_DIR/staff-<N>.task.md')\"" &&
   rex send-key -b "$block" enter
 ```
+
+`ccy` が無い環境では、`ccy` を `claude --dangerously-skip-permissions --model claude-opus-5-5` に置き換えて送る。
 
 指示はいったん `$REPORT_DIR/staff-<N>.task.md` に書いてから渡す（引用符の崩れを避けるため）。
 

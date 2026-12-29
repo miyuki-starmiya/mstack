@@ -39,11 +39,11 @@ herdr tab create --workspace "$HERDR_WORKSPACE_ID" --label staff --cwd "$PWD" --
 herdr はペインのエージェントを認識できるので、agent のコマンドを使う。名前は staff の名前に合わせる（`[a-z][a-z0-9_-]{0,31}` に合うので `staff-1` のままでよい）。
 
 ```sh
-herdr agent start staff-1 --kind claude --pane <ペイン>
+herdr agent start staff-1 --kind claude --pane <ペイン> -- --dangerously-skip-permissions --model claude-opus-5-5
 herdr agent prompt staff-1 "$(cat "$REPORT_DIR/staff-1.task.md")"
 ```
 
-`--kind` は chief と同じエージェント（Claude Code なら `claude`、Cursor なら `cursor`）。chief はほかの staff も見るので、`prompt` に `--wait` は付けない。
+`--kind` は chief と同じエージェント（Claude Code なら `claude`、Cursor なら `cursor`）。`agent start` は `--kind` の実行ファイルをそのまま起動し、alias の `ccy` は使えないので、Claude Code なら `ccy` と同じ引数を `--` のあとに付ける（staff を Opus で、許可の確認なしで動かすため）。chief はほかの staff も見るので、`prompt` に `--wait` は付けない。
 
 ## 待機中の常駐に続けて渡す
 
