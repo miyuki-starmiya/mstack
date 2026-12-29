@@ -97,21 +97,22 @@ chief のペインは常に **左に 1 本** のまま残す。
 - `REPORT_DIR` の `*.question.md` と `*.done.md` が増えるのを待つ。chief が手元で繰り返し確かめるのではなく、次のコマンドをバックグラウンドの監視（`Monitor` など）で動かす。新しく現れたファイルの名前が 1 行ずつ出る。`<REPORT_DIR>` は実際のパスに置き換える。
 
   ```bash
-  bash -c 'shopt -s nullglob
+  REPORT_DIR='<REPORT_DIR>' bash -c 'shopt -s nullglob
   prev=" "
   while :; do
     cur=" "
-    for f in "$1"/*.question.md "$1"/*.done.md; do
+    for f in "$REPORT_DIR"/*.question.md "$REPORT_DIR"/*.done.md; do
       name=${f##*/}
       cur="$cur$name "
       case "$prev" in *" $name "*) ;; *) echo "$name" ;; esac
     done
     prev=$cur
     sleep 5
-  done' _ '<REPORT_DIR>'
+  done'
   ```
 
 - **glob を zsh でそのまま使わない。** zsh は一致するファイルが無い glob をエラー（`no matches found`）にするので、まだ報告が無い時点で監視が exit 1 で止まる。上のように `bash -c` で包み、`shopt -s nullglob` を付ける。
+- **監視のコマンドで位置引数（ドル記号に数字）を使わない。** SKILL.md の位置引数は、読み込むときにスキルの引数の単語に置き換わる。パスは上のように環境変数で渡す。
 - **question と done のファイルは、読んだらすぐ消す。** 同じ staff が次に同じ名前で書いたときに、監視が拾えるようにするため。
 - **question が来たら**: 中身をユーザーにそのまま近い形で聞き、答えをもらったらその staff のペインに送る。
 - **done が来たら**: 読んで、ユーザーに 1〜3 行で伝える。常駐の staff は閉じずに待機にし、渡していないタスクがあれば 4. の順で渡す。`staff` タブの staff はペインを閉じる。
