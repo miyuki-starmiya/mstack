@@ -25,7 +25,8 @@ team-tools の create-pr（ai-tools）から、どのリポジトリでも同じ
 
 1. `.github/PULL_REQUEST_TEMPLATE.md`（無ければ `.github/pull_request_template.md`）があれば、その形で書く。無ければ「何をしたか」「確かめたこと」「確かめていないこと」の節で書く。テンプレートの HTML コメントは消さない。
 2. **結ぶ Issue を決めて、PR を作るときの本文に書く。** マージのあとに `Closes` を足しても、Issue は閉じない。**Issue に対応する作業の PR は、必ずどれかの Issue を `Closes` で結び、Development 欄に紐づける**（Issue から PR を辿れるようにするため。対応する Issue の無い PR は、そのままでよい）。この PR で終わる Issue は `Closes #番号`（別のリポジトリなら `Closes owner/repo#番号`）。1 本の PR で終わらない Issue は、PR ごとの sub-issue に分けて、その sub-issue を `Closes` で結び、元の Issue は `Refs #番号` にする（`Refs` だけでは Development 欄に載らない）。集め方、Closes と Refs の分け方、書き方は [references/linking-issues.md](references/linking-issues.md)。
-3. 本文はファイルに書いて渡す（`--body "$BODY"` やシェルの heredoc で渡すと、HTML コメントや記号が崩れることがある）。
+3. **本文には、何を変えたか（What）を書く。** なぜ（Why）と経緯（進み具合、確認と回答、日付つきの経過）は、結んだ Issue の本文とコメントに書き、PR の本文からは `Closes` か `Refs` で指す。リポジトリのファイルは確定したことのマスターデータなので、経緯を PR の差分として書き足さない。
+4. 本文はファイルに書いて渡す（`--body "$BODY"` やシェルの heredoc で渡すと、HTML コメントや記号が崩れることがある）。
 
 ## 4. PR を作る・直す
 
