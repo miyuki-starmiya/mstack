@@ -1,0 +1,12 @@
+{
+  "updated_at": "<HH:MM:SS>",
+  "staff": [
+    { "name": "staff-1", "tab": "staff", "state": "作業中", "task": "<タスクの中身を 1 行で>" },
+    { "name": "staff-2", "tab": "staff", "state": "待機", "task": "" },
+    { "name": "staff-3", "tab": "staff-extra", "state": "質問中", "task": "<タスクの中身を 1 行で>" }
+  ],
+  "waiting": [{ "task": "<順番待ちのタスク>", "for": "staff-1 の後" }],
+  "prs": [{ "url": "<PR の URL>", "staff": "staff-1", "unit": "<何をまとめたか>" }],
+  "user_tasks": [{ "what": "<判断や操作の中身>", "staff": "staff-3", "kind": "質問" }],
+  "repos": ["<作業のリポジトリの絶対パス>"]
+}

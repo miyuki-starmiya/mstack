@@ -24,36 +24,34 @@ herdr pane run <新しいペイン> "REPORT_DIR='$REPORT_DIR' CHIEF=chief node '
 
 `agent rename` が断られたら、`CHIEF` に chief のペインの ID（`$HERDR_PANE_ID` の値）を渡す。agent のコマンドは、エージェントがいるペインの ID も宛先に取れる。
 
-## staff を置く
+## 状況のペインを開く
 
-chief のタブの 1 個目（chief の右）:
+user-input を開いたあと、chief のペインを右に分割して状況のペインを置き、user-input を chief の下に置き直す（chief のペインだけを右に分割すると、user-input が chief と状況のペインの両方の下に広がるため）。
 
 ```sh
 herdr pane split --current --direction right --cwd "$PWD" --no-focus
-herdr pane rename <新しいペイン> staff-1
-```
-
-新しいペインの ID は `.result.pane.pane_id`。続けて、user-input を chief の下に置き直す（chief のペインだけを右に分割すると、user-input が chief と staff-1 の両方の下に広がるため）。
-
-```sh
+herdr pane rename <新しいペイン> status
 herdr pane move <user-input のペイン> --tab "$HERDR_TAB_ID" --split down --target-pane "$HERDR_PANE_ID" --no-focus
+herdr pane run <状況のペイン> "REPORT_DIR='$REPORT_DIR' node '<スキルのディレクトリ>/scripts/status-pane.mjs'"
 ```
 
-動いたあとのペインの ID は `.result.move_result.pane.pane_id`。置き直すのは 1 人目のときだけでよい。
+新しいペインの ID は `.result.pane.pane_id`、動いたあとの user-input のペインの ID は `.result.move_result.pane.pane_id`。lazygit はこのタブに置かない。
 
-chief のタブの 2 個目（1 個目の下）:
+## staff を置く
 
-```sh
-herdr pane split <staff-1 のペイン> --direction down --cwd "$PWD" --no-focus
-```
-
-常駐が 2 人とも作業中のときの `staff` タブ（例は 3 人目）:
+staff は chief のタブに置かない。常駐の 1 人目（`staff` タブを作る）:
 
 ```sh
 herdr tab create --workspace "$HERDR_WORKSPACE_ID" --label staff --cwd "$PWD" --no-focus
 ```
 
-タブは `.result.tab`、最初のペインは `.result.root_pane` に入っている。同じタブの 2〜3 個目は、そのタブの staff のペインを `herdr pane split <ペイン> --direction right|down --cwd "$PWD" --no-focus` で分割して置く。
+タブは `.result.tab`、最初のペインは `.result.root_pane` に入っている。常駐の 2 人目は、1 人目のペインを右に分割する。
+
+```sh
+herdr pane split <staff-1 のペイン> --direction right --cwd "$PWD" --no-focus
+```
+
+常駐が 2 人とも作業中のときは、同じ形で `staff-extra` タブ（`--label staff-extra`）を作って置く。同じタブの 2〜3 個目は、そのタブの staff のペインを `herdr pane split <ペイン> --direction right|down --cwd "$PWD" --no-focus` で分割して置く。
 
 ## タスクを渡す
 
@@ -91,10 +89,11 @@ herdr agent read staff-1 --source recent-unwrapped --lines 40
 herdr pane close <ペイン>
 herdr tab close <タブ>
 herdr pane close <user-input のペイン>
+herdr pane close <状況のペイン>
 ```
 
 chief が作っていないペインとタブは閉じない。
 
 ## 確かめたこと
 
-user-input の節と、user-input の置き直し（`agent rename`、`pane split --direction down`、`pane run`、`pane move --tab --split --target-pane`）は、herdr 0.8.2 の `--help` で引数があることだけを確かめた（2026-12-30）。herdr の中で実際に動かしてはいない。とくに、同じタブの中で `pane move` が使えるかと、chief のように `agent start` で起動していないエージェントに `agent rename` で名前を付けられるかは、確かめていない。動かなければ、user-input は chief と staff-1 の下に広がったままにして、ユーザーに伝える。
+user-input と状況のペインの節（`agent rename`、`pane split --direction down|right`、`pane run`、`pane move --tab --split --target-pane`）は、herdr 0.8.2 の `--help` で引数があることだけを確かめた（2026-12-30）。herdr の中で実際に動かしてはいない。とくに、同じタブの中で `pane move` が使えるかと、chief のように `agent start` で起動していないエージェントに `agent rename` で名前を付けられるかは、確かめていない。動かなければ、user-input は chief と staff-1 の下に広がったままにして、ユーザーに伝える。

@@ -1,0 +1,248 @@
+#!/usr/bin/env node
+// chief のタブの右の列に常に置く「状況のペイン」。数秒ごとに描き直す。Node の標準だけで動く（macOS、Linux、WSL）。
+// 使い方: REPORT_DIR=<REPORT_DIR> node status-pane.mjs
+//   STATUS_INTERVAL（秒、既定 5）: status.json と git を読み直す間隔
+//   STATUS_GH_INTERVAL（秒、既定 60）: gh で PR を読み直す間隔（GitHub の API を呼びすぎないため）
+//
+// 出すもの（chief の報告の表と同じ中身。元のデータは chief が書く REPORT_DIR/status.json。形は assets/status.json）:
+//   staff ごとの状態と担当のタスク（REPORT_DIR に未読の question・done・pr があれば添える）、順番待ちのタスク
+//   PR スタック（status.json の順。状態と base は gh で読む。マージ済み・閉じたものは表に出さず、外す印だけ出す）
+//   ユーザタスク（status.json のものと、付け替えが要る積んだ PR）
+//   worktree（status.json の repos の git worktree list。未コミット・未 push の数と、紐づく PR。マージ済みで何も残っていなければ「消してよい」）
+// 差分そのものは出さない。キーは受け取らない（Ctrl+C で終わる）。
+import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
+import { homedir } from "node:os";
+import { basename, join } from "node:path";
+import { prOfBranch, readPr, readWorktrees } from "./github.mjs";
+
+const reportDir = process.env.REPORT_DIR;
+if (!reportDir) {
+  console.error("REPORT_DIR を指定する");
+  process.exit(2);
+}
+const interval = Number(process.env.STATUS_INTERVAL || 5) * 1000;
+const ghInterval = Number(process.env.STATUS_GH_INTERVAL || 60) * 1000;
+const statusFile = join(reportDir, "status.json");
+const home = homedir();
+const tilde = (p) => (p.startsWith(home) ? `~${p.slice(home.length)}` : p);
+
+// 表示の幅。全角は 2 桁
+function charWidth(cp) {
+  if (cp < 0x20) return 0;
+  const wide =
+    (cp >= 0x1100 && cp <= 0x115f) ||
+    (cp >= 0x2e80 && cp <= 0xa4cf) ||
+    (cp >= 0xac00 && cp <= 0xd7a3) ||
+    (cp >= 0xf900 && cp <= 0xfaff) ||
+    (cp >= 0xfe30 && cp <= 0xfe4f) ||
+    (cp >= 0xff00 && cp <= 0xff60) ||
+    (cp >= 0xffe0 && cp <= 0xffe6) ||
+    (cp >= 0x1f300 && cp <= 0x1faff) ||
+    (cp >= 0x20000 && cp <= 0x3fffd);
+  return wide ? 2 : 1;
+}
+// 色の列を除いて幅を数え、cols を超える分を … で切る
+function fit(line, cols) {
+  let w = 0;
+  let outStr = "";
+  for (const part of line.split(/(\x1b\[[0-9;]*m)/)) {
+    if (part.startsWith("\x1b[")) {
+      outStr += part;
+      continue;
+    }
+    for (const ch of part) {
+      const cw = charWidth(ch.codePointAt(0));
+      if (w + cw > cols - 1) return `${outStr}…\x1b[0m`;
+      outStr += ch;
+      w += cw;
+    }
+  }
+  return outStr;
+}
+
+const bold = (s) => `\x1b[1m${s}\x1b[0m`;
+const dim = (s) => `\x1b[2m${s}\x1b[0m`;
+const warn = (s) => `\x1b[33m${s}\x1b[0m`;
+const ok = (s) => `\x1b[32m${s}\x1b[0m`;
+const time = (d) => d.toTimeString().slice(0, 8);
+
+let status = null;
+let statusError = null;
+let statusMtime = 0;
+let prs = new Map(); // url → readPr の結果
+let worktrees = []; // readWorktrees の結果
+let branchPrs = new Map(); // slug#branch → PR
+let ghAt = null;
+let lastGh = 0;
+
+function readStatus() {
+  if (!existsSync(statusFile)) {
+    status = null;
+    statusError = null;
+    return;
+  }
+  const m = statSync(statusFile).mtimeMs;
+  if (m === statusMtime) return;
+  try {
+    status = JSON.parse(readFileSync(statusFile, "utf8"));
+    statusError = null;
+    statusMtime = m;
+    lastGh = 0; // PR や repos が変わったかもしれないので、gh もすぐ読み直す
+  } catch (e) {
+    statusError = `status.json を読めない（${e.message}）。前に読めた中身を出している`;
+  }
+}
+
+async function refreshGit() {
+  const repos = status?.repos ?? [];
+  worktrees = (await Promise.all(repos.map(readWorktrees))).filter(Boolean);
+}
+
+async function refreshGh() {
+  const urls = (status?.prs ?? []).map((p) => p.url);
+  // 読めなかった PR は、前に読めた結果を残し、10 秒後に読み直す（gh が一時的に失敗しても表が崩れないように）
+  const fresh = await Promise.all(urls.map(readPr));
+  let failed = false;
+  prs = new Map(
+    fresh.map((i) => {
+      if (i.pr) return [i.url, i];
+      failed = true;
+      return [i.url, prs.get(i.url) ?? i];
+    }),
+  );
+  if (failed) lastGh = Date.now() - ghInterval + 10_000;
+  const pairs = worktrees.flatMap((r) => (r.slug ? r.trees.filter((t) => t.branch && !t.main).map((t) => [r.slug, t.branch]) : []));
+  const found = await Promise.all(pairs.map(([slug, b]) => prOfBranch(slug, b)));
+  branchPrs = new Map(pairs.map(([slug, b], i) => [`${slug}#${b}`, found[i]]));
+  ghAt = new Date();
+}
+
+// REPORT_DIR に、まだ chief が読んでいない報告があるか
+function unread(name) {
+  let files = [];
+  try {
+    files = readdirSync(reportDir);
+  } catch {
+    return [];
+  }
+  const marks = [];
+  if (files.includes(`${name}.question.md`)) marks.push("質問が未読");
+  if (files.includes(`${name}.done.md`)) marks.push("done が未読");
+  if (files.some((f) => f.startsWith(`${name}.`) && f.endsWith(".pr.md"))) marks.push("pr が未読");
+  return marks;
+}
+
+function lines() {
+  const L = [];
+  const updated = status?.updated_at ? `status.json ${status.updated_at}` : "status.json まだ無し";
+  L.push(`${bold("chief の状況")}  ${dim(`${time(new Date())} 描画 / ${updated} / gh ${ghAt ? time(ghAt) : "-"}`)}`);
+  if (statusError) L.push(warn(statusError));
+  if (!status) {
+    L.push("", dim(`chief が ${tilde(statusFile)} を書くと、ここに出る`));
+    return L;
+  }
+
+  L.push("", bold(`■ staff（${(status.staff ?? []).length} 人）`));
+  for (const s of status.staff ?? []) {
+    const marks = unread(s.name);
+    const state = s.state === "作業中" ? s.state : s.state === "待機" ? dim(s.state) : warn(s.state ?? "?");
+    L.push(`  ${s.name.padEnd(8)} ${state}${marks.length ? ` ${warn(marks.join("・"))}` : ""}  ${s.task ?? ""}${s.tab ? dim(`  [${s.tab}]`) : ""}`);
+  }
+  if (!(status.staff ?? []).length) L.push(dim("  なし"));
+  for (const w of status.waiting ?? []) L.push(`  ${dim("待ち")}     ${w.task}${w.for ? dim(`（${w.for}）`) : ""}`);
+
+  const stack = status.prs ?? [];
+  const open = stack.filter((p) => !["マージ済み", "閉じた"].includes(prs.get(p.url)?.state));
+  L.push("", bold(`■ PR スタック（${open.length} 本）`));
+  let n = 0;
+  const retargets = [];
+  for (const p of stack) {
+    const i = prs.get(p.url);
+    const num = i?.pr?.number ? `#${i.pr.number}` : p.url;
+    const repo = i?.repo ? i.repo.split("/")[1] : "";
+    if (i && ["マージ済み", "閉じた"].includes(i.state)) continue;
+    n++;
+    L.push(`  ${String(n).padStart(2)} ${num} ${i ? i.state : dim("読み中")}  ${p.staff ?? ""}  ${dim(`${repo}  ${p.unit ?? ""}`)}`);
+    if (i?.base) L.push(`       ${dim(`base: ${i.base}`)}`);
+    if (i?.retarget) {
+      L.push(`       ${warn(`付け替え要: base の #${i.retarget.number} はマージ済み。base を ${i.retarget.to} にしてからマージ`)}`);
+      retargets.push(`${num} の base を ${i.retarget.to} に付け替える（#${i.retarget.number} がマージ済み）`);
+    }
+  }
+  if (n === 0) L.push(dim("  なし"));
+  const gone = stack.filter((p) => ["マージ済み", "閉じた"].includes(prs.get(p.url)?.state));
+  for (const p of gone) {
+    const i = prs.get(p.url);
+    L.push(`  ${ok(`${i.state}: #${i.pr.number}`)} ${dim("（chief が表から外す）")}`);
+  }
+
+  const tasks = status.user_tasks ?? [];
+  L.push("", bold(`■ ユーザタスク（${tasks.length + retargets.length}）`));
+  for (const t of tasks) L.push(`  - ${t.what}${t.staff || t.kind ? dim(`（${[t.staff, t.kind].filter(Boolean).join("・")}）`) : ""}`);
+  for (const r of retargets) L.push(`  - ${warn(r)}${dim("（積んだ PR の扱い）")}`);
+  if (tasks.length + retargets.length === 0) L.push(dim("  なし"));
+
+  L.push("", bold("■ worktree"));
+  if (!worktrees.length) L.push(dim(status.repos?.length ? "  読み中" : "  status.json に repos が無い"));
+  const stacked = new Set([...prs.values()].filter((i) => i.pr?.state === "OPEN" && i.base).map((i) => `${i.repo}#${i.base}`));
+  for (const r of worktrees) {
+    L.push(`  ${tilde(r.repoDir)}${r.stash ? warn(`  stash ${r.stash}`) : ""}`);
+    for (const t of r.trees) {
+      if (t.bare) continue;
+      if (t.missing) {
+        L.push(`    ${basename(t.path)}  ${warn("読めない（ディレクトリが無い？）")}`);
+        continue;
+      }
+      const dirty = t.uncommitted || t.unpushed;
+      const st = dirty ? warn(`未コミット ${t.uncommitted}・未 push ${t.unpushed}`) : "";
+      const pr = r.slug && t.branch ? branchPrs.get(`${r.slug}#${t.branch}`) : null;
+      let prText = pr ? `PR #${pr.number} ${pr.state === "MERGED" ? "マージ済み" : pr.state === "CLOSED" ? "閉じた" : "open"}` : "";
+      if (t.main) prText = dim("元の作業ツリー");
+      let verdict = "";
+      if (!t.main && pr?.state === "MERGED") {
+        if (dirty) verdict = warn("マージ済みだが残りあり（確かめる）");
+        else if (stacked.has(`${r.slug}#${t.branch}`)) verdict = warn("上に開いた PR あり（消さない）");
+        else verdict = ok("消してよい");
+      }
+      // 結論（消してよい、残りがある）を先に置く。幅が足りないときに、切れるのはブランチの名前のほうにするため
+      L.push(`    ${[basename(t.path), verdict, st, prText, dim(t.branch ?? "(detached)")].filter(Boolean).join("  ")}`);
+    }
+  }
+  return L;
+}
+
+function draw() {
+  const cols = process.stdout.columns || 80;
+  const rows = process.stdout.rows || 40;
+  const L = lines().map((l) => fit(l, cols));
+  const shown = L.length > rows ? [...L.slice(0, rows - 1), dim(`…（あと ${L.length - rows + 1} 行。ペインを広げると出る）`)] : L;
+  process.stdout.write(`\x1b[H${shown.map((l) => `${l}\x1b[K`).join("\r\n")}\x1b[J`);
+}
+
+let busy = false;
+async function tick() {
+  if (busy) return;
+  busy = true;
+  try {
+    readStatus();
+    await refreshGit();
+    if (Date.now() - lastGh >= ghInterval) {
+      lastGh = Date.now();
+      draw();
+      await refreshGh();
+    }
+  } finally {
+    busy = false;
+  }
+  draw();
+}
+
+process.stdout.write("\x1b[?25l\x1b[2J");
+const restore = () => process.stdout.write("\x1b[?25h\x1b[0m\r\n");
+process.on("exit", restore);
+process.on("SIGINT", () => process.exit(0));
+process.on("SIGTERM", () => process.exit(0));
+process.stdout.on("resize", draw);
+draw();
+await tick();
+setInterval(tick, interval);
