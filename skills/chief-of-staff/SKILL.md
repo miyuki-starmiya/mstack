@@ -179,7 +179,7 @@ staff タブ（常駐）
     - 状態は、報告の直前に [scripts/pr-status.mjs](scripts/pr-status.mjs) にスタックの URL をまとめて渡し、1 回で読み直す（`node "${CLAUDE_SKILL_DIR}/scripts/pr-status.mjs" <URL>...`）。PR ごとに 1 行で、draft / レビュー待ち / 変更を求められた / 承認済み / マージ済み / 閉じた / 読めない が出る。`reviewDecision` が空の開いた PR は、レビューの要らないリポジトリでもレビュー待ちと出る。積んだ PR（base が既定のブランチでない）には `base: <ブランチ>` も出る。
     - **積んだ PR は、下がマージされたら、base を既定のブランチに付け替えてからマージする。** 付け替えずにマージすると、マージ済みの下のブランチに入るだけで、中身が既定のブランチに入らない（literary-arts#160 は、マージ済みの #158 のブランチにマージされ、main に入らなかった）。`pr-status.mjs` は、base のブランチの PR がマージ済みなら「付け替え要」を出す。出たら、付け替えをユーザタスクに足す（その PR の staff に付け替えさせてもよいかも聞く）。
     - 読み直してマージ済みなら、その時点でスタックから外し、表の上の文で「マージされた: <URL>」と 1 回だけ伝える。
-    - マージ済みと分かった PR に、積んでいた staff がいれば（`status.json` の `pr`、またはその PR を作った staff）、その staff に、マージのあとに push して漏れたコミットが無いか確かめさせる（`git log <マージのコミット>..origin/<ブランチ>` が空でなければ漏れている）。漏れていれば、最新の既定のブランチから切った新しい PR に移させる。
+    - マージ済みと分かった PR に、積んでいた staff がいれば（`status.json` の `pr`、またはその PR を作った staff）、その staff に、マージのあとに push して漏れたコミットが無いか確かめさせる（`gh pr view <URL> --json headRefOid` でマージのときの PR の先頭を読み、`git log <その先頭>..origin/<ブランチ>` が空でなければ漏れている。squash でマージしたリポジトリでも、この比べ方なら漏れだけが出る）。漏れていれば、最新の既定のブランチから切った新しい PR に移させる。
     - マージ済みを見たら、その PR のために作った worktree を消す指示を、その PR を作った staff に送る（chief は自分で消さない。その staff がいなければ、ほかの staff に送る）。worktree の場所は、staff の done の「残した worktree」で知る。指示には次を書く:
       - 消す前に、その worktree に、コミットしていない変更（`git status --porcelain` が空でない）、push していないコミット（`git log @{u}..HEAD` が空でない）、stash が無いことを確かめる
       - 何も無ければ `git worktree remove <パス>` で消す。`--force` は使わない。ブランチは消さない
