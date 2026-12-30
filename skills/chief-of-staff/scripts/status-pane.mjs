@@ -66,9 +66,9 @@ function fit(line, cols) {
 }
 
 // 色の決まり: 色を付けるのは、ユーザーが手を動かすものだけ（SKILL.md の「状況のペイン」）。
-//   黄（act）: ユーザーが見て決める・進める。レビュー待ち、承認済み（マージ待ち）、質問中、ユーザタスク、消してよい worktree
+//   黄（act）: ユーザーが見て決める・進める。レビュー待ち、承認済み（マージ待ち）、質問中、消してよい worktree
 //   赤（danger）: このままマージすると中身が失われる。付け替え要
-//   色なし: staff や chief の番のもの（作業中、待機、draft、変更を求められた、未コミット、未読の報告）。薄く（dim）するだけ
+//   色なし: ユーザタスクの節（節そのものがユーザーのすることなので、色で分ける要が無い）と、staff や chief の番のもの（作業中、待機、draft、変更を求められた、未コミット、未読の報告）。薄く（dim）するだけ
 // NO_COLOR が設定されていれば、色も太字・薄字も付けない（https://no-color.org/）
 const plain = Boolean(process.env.NO_COLOR);
 const sgr = (code) => (s) => (plain ? s : `\x1b[${code}m${s}\x1b[0m`);
@@ -197,8 +197,9 @@ function lines() {
 
   const tasks = status.user_tasks ?? [];
   L.push("", bold(`■ ユーザタスク（${tasks.length + retargets.length}）`));
-  for (const t of tasks) L.push(`  - ${act(t.what)}${t.staff || t.kind ? dim(`（${[t.staff, t.kind].filter(Boolean).join("・")}）`) : ""}`);
-  for (const r of retargets) L.push(`  - ${danger(r)}${dim("（積んだ PR の扱い）")}`);
+  // ユーザタスクの節は、どれもユーザーがすることなので色を付けない
+  for (const t of tasks) L.push(`  - ${t.what}${t.staff || t.kind ? dim(`（${[t.staff, t.kind].filter(Boolean).join("・")}）`) : ""}`);
+  for (const r of retargets) L.push(`  - ${r}${dim("（積んだ PR の扱い）")}`);
   if (tasks.length + retargets.length === 0) L.push(dim("  なし"));
 
   L.push("", bold("■ worktree"));
