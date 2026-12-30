@@ -80,6 +80,11 @@ const danger = sgr("1;31");
 const plainLinks = Boolean(process.env.STATUS_PLAIN_LINKS);
 const link = (url, text) => (plainLinks ? `${text} ${url}` : `\x1b]8;;${url}\x1b\\${text}\x1b]8;;\x1b\\`);
 const userStates = new Set(["レビュー待ち", "承認済み"]);
+// 見に行く所。URL はリンクにし、github.com とオーナーを省いて短く見せる（literary-arts#157/files）。パスはファイル名#節を先に出す
+const source = (s) =>
+  /^https?:\/\//.test(s)
+    ? link(s, s.replace(/^https:\/\/github\.com\/[^/]+\//, "").replace(/\/(pull|issues)\//, "#"))
+    : `${basename(s)}  ${dim(tilde(s.replace(/#.*$/, "")).replace(/\/[^/]*$/, "/"))}`; // ファイル名と節を先に、ディレクトリを後に（幅が足りないときに切れるのはディレクトリ）
 const time = (d) => d.toTimeString().slice(0, 8);
 
 let status = null;
@@ -185,7 +190,7 @@ function lines() {
     if (i?.base) L.push(`       ${dim(`base: ${i.base}`)}`);
     if (i?.retarget) {
       L.push(`       ${danger(`付け替え要: base の #${i.retarget.number} はマージ済み。base を ${i.retarget.to} にしてからマージ`)}`);
-      retargets.push(`${num} の base を ${i.retarget.to} に付け替える（#${i.retarget.number} がマージ済み）`);
+      retargets.push({ url: p.url, text: `${num} の base を ${i.retarget.to} に付け替える（#${i.retarget.number} がマージ済み）` });
     }
   }
   if (n === 0) L.push(dim("  なし"));
@@ -198,8 +203,17 @@ function lines() {
   const tasks = status.user_tasks ?? [];
   L.push("", bold(`■ ユーザタスク（${tasks.length + retargets.length}）`));
   // ユーザタスクの節は、どれもユーザーがすることなので色を付けない
-  for (const t of tasks) L.push(`  - ${t.what}${t.staff || t.kind ? dim(`（${[t.staff, t.kind].filter(Boolean).join("・")}）`) : ""}`);
-  for (const r of retargets) L.push(`  - ${r}${dim("（積んだ PR の扱い）")}`);
+  for (const t of tasks) {
+    L.push(`  - ${t.what}${t.staff || t.kind ? dim(`（${[t.staff, t.kind].filter(Boolean).join("・")}）`) : ""}`);
+    const src = [t.source ?? []].flat().filter(Boolean);
+    // 1 つずつ行を分ける（パスは長く、並べると幅に収まらないため）
+    if (!src.length) L.push(`      ${dim("見る所: （未記入。chief が足す）")}`);
+    for (const x of src) L.push(`      ${dim("→")} ${source(x)}`);
+  }
+  for (const r of retargets) {
+    L.push(`  - ${r.text}${dim("（積んだ PR の扱い）")}`);
+    L.push(`      ${dim("→")} ${source(r.url)}`);
+  }
   if (tasks.length + retargets.length === 0) L.push(dim("  なし"));
 
   L.push("", bold("■ worktree"));
