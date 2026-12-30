@@ -1,0 +1,26 @@
+#!/usr/bin/env node
+// link-issues.mjs の、本文から閉じるキーワードを拾う所のテスト（gh は呼ばない）。
+//   node --test skills/create-pr/scripts/
+import assert from "node:assert/strict";
+import test from "node:test";
+import { closingRefs } from "./link-issues.mjs";
+
+const repo = "o/r";
+
+test("同じリポジトリと別のリポジトリと URL を拾う", () => {
+  const body = "Closes #1\nResolves other/repo#2\nfixes https://github.com/x/y/issues/3";
+  assert.deepEqual(closingRefs(body, repo), ["o/r#1", "other/repo#2", "x/y#3"]);
+});
+
+test("Refs と、ただの番号は拾わない", () => {
+  assert.deepEqual(closingRefs("Refs #4\n#5 を見た", repo), []);
+});
+
+test("HTML コメントとコードの中は拾わない", () => {
+  const body = "<!-- closes #6 -->\n`Closes #7`\n```\nCloses #8\n```\nCloses #9";
+  assert.deepEqual(closingRefs(body, repo), ["o/r#9"]);
+});
+
+test("1 行に並べた 2 本目には掛からず、重なりは 1 つにする", () => {
+  assert.deepEqual(closingRefs("Closes #10, #11\nCloses #10", repo), ["o/r#10"]);
+});
