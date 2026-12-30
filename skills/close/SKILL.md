@@ -43,10 +43,10 @@ disable-model-invocation: true
 
 ## 5. セッションを終了する
 
-報告を出したのと同じ応答の最後に、このスキルのディレクトリ（スキルを読み込んだときに示される base directory）にある `scripts/exit-session.sh` を実行する。1 秒後に claude のプロセスへ SIGTERM を送り、セッションが閉じる（待つのは、このツール呼び出しが結果を返して記録が閉じてから止めるため）。
+報告を出したのと同じ応答の最後に、このスキルのディレクトリ（スキルを読み込んだときに示される base directory）にある `scripts/exit-session.mjs` を Node で実行する。1 秒後に claude のプロセスへ SIGTERM を送り、セッションが閉じる（待つのは、このツール呼び出しが結果を返して記録が閉じてから止めるため）。
 
 ```bash
-<このスキルのディレクトリ>/scripts/exit-session.sh 1
+node '<このスキルのディレクトリ>/scripts/exit-session.mjs' 1
 ```
 
 これを応答の最後の操作にする。成功したら、そのあとに文を書かない（書いても止まる前に出る保証は無い）。
