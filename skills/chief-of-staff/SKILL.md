@@ -36,6 +36,8 @@ disable-model-invocation: true
 
 - 自分のペインのラベルを `chief` に、そのペインがあるタブの名前を `chief` に変える。
 - 報告の置き場所を 1 つ作る（`mktemp -d` で作ったディレクトリ。以降 `REPORT_DIR`）。パスは覚えておき、staff に渡す。
+  - **`REPORT_DIR` は一時の置き場で、いずれ消す。** 置くのは、chief と staff のやり取りのファイル（task、question、done、pr、引き継ぎメモ、user-input のメッセージ、`status.json`）だけ。残すべき決定・学び・進捗は、リポジトリ（PR のコミットと本文）と Issue に書き、引き継ぎメモはそこを指すだけにする。`REPORT_DIR` が消えても、何も失われないようにするため。
+  - macOS では、`mktemp -d` の置き場（`$TMPDIR`、`/var/folders/…/T/`）を OS が掃除することがある。`/System/Library/LaunchDaemons/com.apple.bsd.dirhelper.plist` は、`dirhelper` を毎日 3:35 と起動時に動かし、`CLEAN_FILES_OLDER_THAN_DAYS` を `3` にしている（macOS 26 で確かめた）。どのファイルを、更新とアクセスのどちらの日時で消すかは確かめていない。数日止めてから続きをするときは、`REPORT_DIR` の中身が消えている前提で、リポジトリと Issue から始め直せるようにしておく。
 - **user-input のペインを開き**（下の「user-input」）、**状況のペインを右の列に開く**（下の「状況のペイン」）。
 
 ```text
@@ -208,3 +210,7 @@ staff タブ（常駐）
 全部のタスクが終わったら、結果を、PR スタックとユーザタスクと一緒にまとめてユーザーに伝える。**伝えるだけで、常駐の staff は閉じずに待機させる。** 次の依頼が来たら、4. の順で渡す。
 
 ユーザーが明示的に終わりを告げたら、chief が作った staff のペインとタブを、常駐も含めて閉じる。user-input と状況のペインも閉じる。chief のペインとタブの名前は戻さなくてよい。
+
+ペインを閉じたら、`REPORT_DIR` を消す。消す前に、中身（done、question、引き継ぎメモ、`status.json` のユーザタスク）に、リポジトリにも Issue にも移していない決定・学び・未決が無いかを確かめる。あれば消さずに、何をどこへ移すか（または捨ててよいか）をユーザーに聞く。無ければ `REPORT_DIR` を丸ごと消し、そう 1 行で伝える。
+
+入れ替え（6. の「入れ替え」）では `REPORT_DIR` を消さない。起動し直した chief と staff が、引き継ぎメモと `status.json` を読むため。
