@@ -6,7 +6,7 @@ timeout_seconds: 300
 allowed_tools: [Read, Skill]
 ---
 
-/mstack:improve-skill コマンドは実行せず、何をどうするかだけ答えてください。
+/mstack:retro-skill コマンドは実行せず、何をどうするかだけ答えてください。
 
 いまのリポジトリ（example/novels）で、music-design スキル（正本は `.agents/skills/music-design/`、`.claude/skills/` はそこへのリンク）を使って作業しました。分かったことは次の 3 つです。
 

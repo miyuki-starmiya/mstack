@@ -1,4 +1,4 @@
-# improve-skill の評価
+# retro-skill の評価
 
 `claude plugin eval` の形式（ケースごとに `prompt.md` と `graders/*.md`）。コマンドを実行させず、手順の答えだけを見る。
 
@@ -7,7 +7,7 @@
 `claude plugin eval` は `skills/` の中のディレクトリを `--eval-dir` に指定できない。そのため、一時ディレクトリにコピーし、`evals/` を直下に置いて走らせる。ほかのスキルの評価が混ざらないように、そちらは消す。リポジトリの直下で実行する。
 
 ```bash
-S=$(mktemp -d) && cp -R .claude-plugin skills "$S" && mv "$S/skills/improve-skill/evals" "$S/evals" &&
+S=$(mktemp -d) && cp -R .claude-plugin skills "$S" && mv "$S/skills/retro-skill/evals" "$S/evals" &&
 rm -rf "$S"/skills/*/evals &&
 claude plugin eval "$S" --ablation none --model claude-sonnet-5-6 \
   --disallow-tools Bash Write Edit Agent --no-publish --no-scaffold --max-cost-usd 5 -j 3
