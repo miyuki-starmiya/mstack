@@ -27,18 +27,7 @@ claude plugin eval "$S" --ablation none --model claude-sonnet-5-6 \
 
 ## 測定結果
 
-2026-12-29、Claude Code 2.1.358、`claude-sonnet-5-6`、採点は既定の haiku、各ケース 3 回。
-
-| ケース | スコア | 走らせたときの `SKILL.md` |
-| --- | --- | --- |
-| 01 | 1.00 | `disable-model-invocation: true` を外す前 |
-| 02 | 1.00 | `disable-model-invocation: true` を外す前 |
-| 03 | 1.00 | いまの版 |
-| 04 | 1.00 | いまの版 |
-
-01 と 02 は、frontmatter（`description` と `disable-model-invocation`）を変えたあと走らせ直していない。本文は同じ。
-
-01 は最初の走行で `scaffold_script` の書き方の誤りにより実行されず（0 回）、直して 01 だけ走らせ直した。
+測定の記録（日付、Claude Code の版、モデル、スコア、直したこと）は、ここに書かず、mstack の Issue に書く。これまでの記録は mstack#16 にある。
 
 ## 測っていないもの
 

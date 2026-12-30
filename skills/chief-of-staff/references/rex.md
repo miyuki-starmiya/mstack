@@ -21,7 +21,7 @@ rex send -b "$user_input_block" "REPORT_DIR='$REPORT_DIR' CHIEF='$chief_block' n
   rex send-key -b "$user_input_block" enter
 ```
 
-中継は、送るときに `rex send -b "$CHIEF" "<パス> を読んで。ユーザーからの入力です。"` と `rex send-key -b "$CHIEF" enter` を使う。chief が作業中でも、送った文は chief の入力欄に入る（2026-12-30 に、手で同じ形にして使ったときの動き）。Rex の端末は、何も設定しなくても Shift+Enter を `ESC [27;2;13~`（modifyOtherKeys の形）、Alt+Enter を `ESC CR`、Ctrl+J を LF で送る。`rex send` で送った複数行は、貼り付けの印（bracketed paste）なしで届く。中継はどれも読む（2026-12-30 に、試しのタブで `rex send-key` を使って確かめた）。同じ試しのタブで、chief の代わりのシェルに、1 行、Shift+Enter・Alt+Enter・Ctrl+J の改行、貼り付けた 3 行、印の付いた貼り付け、引用符・`$HOME`・バッククォート・バックスラッシュ、日本語が、一字も変わらずに届き、パスが 1 回ずつ届いた。空の入力は送らなかった。行の編集のキーも同じ試しのタブで確かめた。Rex は ← → ↑ ↓ を `ESC [D` などで、Home と End を `ESC [H` と `ESC [F` で、Delete を `ESC [3~` で送る。Alt+← → は `ESC [1;3D`、Ctrl+← → は `ESC [1;5D`、Cmd+← → は `ESC [1;9D` の形で、Alt+B・F・D は `ESC b` などで、Ctrl の付いた文字は制御の文字（Ctrl+A なら 0x01）で送る。
+中継は、送るときに `rex send -b "$CHIEF" "<パス> を読んで。ユーザーからの入力です。"` と `rex send-key -b "$CHIEF" enter` を使う。chief が作業中でも、送った文は chief の入力欄に入る。Rex の端末は、何も設定しなくても Shift+Enter を `ESC [27;2;13~`（modifyOtherKeys の形）、Alt+Enter を `ESC CR`、Ctrl+J を LF で送る。`rex send` で送った複数行は、貼り付けの印（bracketed paste）なしで届く。中継はどれも読む。1 行、Shift+Enter・Alt+Enter・Ctrl+J の改行、貼り付けた複数行、印の付いた貼り付け、引用符・`$HOME`・バッククォート・バックスラッシュ、日本語は、一字も変わらずに届き、パスは 1 回ずつ届く。空の入力は送らない。行の編集のキー: Rex は ← → ↑ ↓ を `ESC [D` などで、Home と End を `ESC [H` と `ESC [F` で、Delete を `ESC [3~` で送る。Alt+← → は `ESC [1;3D`、Ctrl+← → は `ESC [1;5D`、Cmd+← → は `ESC [1;9D` の形で、Alt+B・F・D は `ESC b` などで、Ctrl の付いた文字は制御の文字（Ctrl+A なら 0x01）で送る。
 
 ## 状況のペインを開く
 
@@ -34,7 +34,7 @@ rex send -b "$status_block" "REPORT_DIR='$REPORT_DIR' node '<スキルのディ�
   rex send-key -b "$status_block" enter
 ```
 
-`rex split` は chief の block だけを分割するので、そのままだと user-input が chief と状況のペインの両方の下に広がる。`rex block move` で user-input を chief の下に置き直すと、左の列が chief と user-input、右の列が状況のペインになる（2026-12-30 に、試しのタブで確かめた）。`--ratio 45` は新しい block（右の列）の幅の割合。
+`rex split` は chief の block だけを分割するので、そのままだと user-input が chief と状況のペインの両方の下に広がる。`rex block move` で user-input を chief の下に置き直すと、左の列が chief と user-input、右の列が状況のペインになる。`--ratio 45` は新しい block（右の列）の幅の割合。
 
 lazygit はこのタブに置かない。差分は PR で見て、worktree の状態は状況のペインに出るため。要るときは、ユーザーが自分の Rex の設定のキーで開く。
 
