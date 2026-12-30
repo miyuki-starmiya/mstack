@@ -17,7 +17,7 @@
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { homedir } from "node:os";
 import { basename, join } from "node:path";
-import { prOfBranch, readPr, readWorktrees } from "./github.mjs";
+import { defaultBranch, prOfBranch, readPr, readWorktrees } from "./github.mjs";
 
 const reportDir = process.env.REPORT_DIR;
 if (!reportDir) {
@@ -95,6 +95,7 @@ let statusMtime = 0;
 let prs = new Map(); // url → readPr の結果
 let worktrees = []; // readWorktrees の結果
 let branchPrs = new Map(); // slug#branch → PR
+let defaults = new Map(); // slug → 既定のブランチ
 let ghAt = null;
 let lastGh = 0;
 let ghKey = null; // gh を読んだときの updated_at と、PR・repos の顔ぶれ
@@ -134,7 +135,12 @@ async function refreshGh() {
     }),
   );
   if (failed) lastGh = Date.now() - ghInterval + ghRetry;
-  const pairs = worktrees.flatMap((r) => (r.slug ? r.trees.filter((t) => t.branch && !t.main).map((t) => [r.slug, t.branch]) : []));
+  const slugs = [...new Set(worktrees.map((r) => r.slug).filter(Boolean))];
+  defaults = new Map(await Promise.all(slugs.map(async (slug) => [slug, await defaultBranch(slug)])));
+  // 元の作業ツリーも、既定のブランチ以外にいれば、そのブランチの PR を読む（マージ済みなら main に戻してよいと出すため）
+  const pairs = worktrees.flatMap((r) =>
+    r.slug ? r.trees.filter((t) => t.branch && (!t.main || t.branch !== defaults.get(r.slug))).map((t) => [r.slug, t.branch]) : [],
+  );
   const found = await Promise.all(pairs.map(([slug, b]) => prOfBranch(slug, b)));
   branchPrs = new Map(pairs.map(([slug, b], i) => [`${slug}#${b}`, found[i]]));
   ghAt = new Date();
@@ -233,9 +239,15 @@ function lines() {
       const st = dirty ? `未コミット ${t.uncommitted}・未 push ${t.unpushed}` : "";
       const pr = r.slug && t.branch ? branchPrs.get(`${r.slug}#${t.branch}`) : null;
       let prText = pr ? `PR ${link(pr.url, `#${pr.number}`)} ${pr.state === "MERGED" ? "マージ済み" : pr.state === "CLOSED" ? "閉じた" : "open"}` : "";
-      if (t.main) prText = dim("元の作業ツリー");
+      const def = defaults.get(r.slug);
+      if (t.main) prText = [dim("元の作業ツリー"), t.branch !== def ? prText : ""].filter(Boolean).join("  ");
       let verdict = "";
-      if (!t.main && pr?.state === "MERGED") {
+      if (t.main && def && t.branch !== def && pr?.state === "MERGED") {
+        // 元の作業ツリーは消せないので、既定のブランチに戻す。ほかの worktree が既定のブランチを使っていれば戻せない
+        if (dirty) verdict = "マージ済みだが残りあり（staff が確かめる）";
+        else if (r.trees.some((o) => o !== t && o.branch === def)) verdict = dim(`ほかの worktree が ${def} を使っている（戻せない）`);
+        else verdict = act(`${def} に戻してよい`);
+      } else if (!t.main && pr?.state === "MERGED") {
         if (dirty) verdict = "マージ済みだが残りあり（staff が確かめる）";
         else if (stacked.has(`${r.slug}#${t.branch}`)) verdict = dim("上に開いた PR あり（消さない）");
         else verdict = act("消してよい");
