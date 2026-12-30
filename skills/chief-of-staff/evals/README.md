@@ -73,4 +73,4 @@ Rex / herdr で実際にペインを作る通し実行（配置、常駐への�
 
 ### 待ち受けと user-input の中継をスクリプトにした版
 
-`Monitor` を `scripts/wait-reports.sh`（1 回ごとに終わる）に、user-input のエージェントを `scripts/user-input.sh`（シェルの中継）に替えた。07 の問はこの形でも答えが変わらない。この版でも評価は走らせていない。
+`Monitor` を `scripts/wait-reports.sh`（1 回ごとに終わる）に、user-input のエージェントを `scripts/user-input.mjs`（Node の中継）に替えた。07 の問はこの形でも答えが変わらない。この版でも評価は走らせていない。

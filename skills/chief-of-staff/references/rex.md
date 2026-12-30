@@ -17,11 +17,11 @@ chief のペインを下に分割し、高さの 2 割を user-input にして�
 
 ```sh
 user_input_block=$(rex split -b "$chief_block" --split=below --ratio 20 --label user-input --focus=false -c "$PWD" --json | jq -er '.block_ids[0]')
-rex send -b "$user_input_block" "REPORT_DIR='$REPORT_DIR' CHIEF='$chief_block' bash '<スキルのディレクトリ>/scripts/user-input.sh'" &&
+rex send -b "$user_input_block" "REPORT_DIR='$REPORT_DIR' CHIEF='$chief_block' node '<スキルのディレクトリ>/scripts/user-input.mjs'" &&
   rex send-key -b "$user_input_block" enter
 ```
 
-中継は、送るときに `rex send -b "$CHIEF" "<パス> を読んで。ユーザーからの入力です。"` と `rex send-key -b "$CHIEF" enter` を使う。chief が作業中でも、送った文は chief の入力欄に入る（2026-12-30 に、手で同じ形にして使ったときの動き）。中継の動き（引用符や `$HOME` を含む入力、貼り付けた 3 行が 1 つの入力になる、空の入力は送らない）は、2026-12-30 に、シェルだけの block を chief の代わりにした試しのタブで確かめた。
+中継は、送るときに `rex send -b "$CHIEF" "<パス> を読んで。ユーザーからの入力です。"` と `rex send-key -b "$CHIEF" enter` を使う。chief が作業中でも、送った文は chief の入力欄に入る（2026-12-30 に、手で同じ形にして使ったときの動き）。Rex の端末は、何も設定しなくても Shift+Enter を `ESC [27;2;13~`（modifyOtherKeys の形）、Alt+Enter を `ESC CR`、Ctrl+J を LF で送る。`rex send` で送った複数行は、貼り付けの印（bracketed paste）なしで届く。中継はどれも読む（2026-12-30 に、試しのタブで `rex send-key` を使って確かめた）。同じ試しのタブで、chief の代わりのシェルに、1 行、Shift+Enter・Alt+Enter・Ctrl+J の改行、貼り付けた 3 行、印の付いた貼り付け、引用符・`$HOME`・バッククォート・バックスラッシュ、日本語が、一字も変わらずに届き、パスが 1 回ずつ届いた。空の入力は送らなかった。
 
 ## staff を置く
 

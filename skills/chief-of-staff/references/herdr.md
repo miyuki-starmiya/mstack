@@ -17,7 +17,7 @@ herdr agent rename "$HERDR_PANE_ID" chief
 ```sh
 herdr pane split --current --direction down --cwd "$PWD" --no-focus
 herdr pane rename <新しいペイン> user-input
-herdr pane run <新しいペイン> "REPORT_DIR='$REPORT_DIR' CHIEF=chief bash '<スキルのディレクトリ>/scripts/user-input.sh'"
+herdr pane run <新しいペイン> "REPORT_DIR='$REPORT_DIR' CHIEF=chief node '<スキルのディレクトリ>/scripts/user-input.mjs'"
 ```
 
 新しいペインの ID は `.result.pane.pane_id`。高さは `--ratio` で変えられるが、値がどちらのペインの割合かは確かめていないので付けない。`<スキルのディレクトリ>` は、SKILL.md のあるディレクトリの絶対パス。中継は、送るときに `herdr agent prompt "$CHIEF" "<パス> を読んで。ユーザーからの入力です。"` を使う。chief が許可や質問の画面で止まっていると `agent_blocked` で断られ、何も送られない。中継はエラーを出し、送り直さない。

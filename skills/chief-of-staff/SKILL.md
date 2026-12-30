@@ -43,10 +43,10 @@ disable-model-invocation: true
 
 chief のペインの下に、ユーザーが打つだけのペイン（ラベル `user-input`）を置く。chief が長い作業の報告を読んでいる間も、ユーザーが待たずに打てるようにするため。staff ではないので、番号を付けず、5 人の枠にも数えない。
 
-- **エージェントではなく、シェルの中継（[scripts/user-input.sh](scripts/user-input.sh)）を動かす。** 入力を一字も変えずに `REPORT_DIR/user-input.<日時>.msg.md` に書き（.tmp に書いてから mv する）、そのパスを chief のペインに 1 回だけ送る。LLM を使わないので、入力ごとにトークンがかからず、言い換えも起きない。
+- **エージェントではなく、Node の中継（[scripts/user-input.mjs](scripts/user-input.mjs)）を動かす。** Node だけで動き、ビルドも依存も要らない（macOS、Linux、WSL）。 入力を一字も変えずに `REPORT_DIR/user-input.<日時>.msg.md` に書き（.tmp に書いてから mv する）、そのパスを chief のペインに 1 回だけ送る。LLM を使わないので、入力ごとにトークンがかからず、言い換えも起きない。
 - chief のペインを下に分割して置き（高さは 2 割ほど）、`REPORT_DIR` と `CHIEF`（chief の宛先）を付けて中継を起動する。コマンドは参照（rex.md、herdr.md）の「user-input を開く」にある。
 - 1 人目の staff を chief の右に置いたら、user-input を chief の下に置き直す（参照の「staff を置く」）。chief のペインを右に分割すると、user-input が chief と staff の両方の下に広がるため。
-- ユーザーへは「Enter で送る。貼り付けた複数行は 1 つの入力になる。chief の返事は chief のペインに出る」と伝える。
+- ユーザーへは「Enter で送る。Shift+Enter、Alt（Option）+Enter、Ctrl+J で改行する。貼り付けた複数行は 1 つの入力になる。chief の返事は chief のペインに出る」と伝える。Shift+Enter を Enter と区別して送らない端末もあるので、そのときは Ctrl+J を使う。
 
 中継から「`<パス>` を読んで。ユーザーからの入力です。」が届いたら、chief はそのファイルをユーザーの発言として読み、読んだら消す。ファイルが無ければ、もう読んだ入力の二重送信なので、何もしない。user-input のメッセージは 6. の待ち受けに含めない。パスの送信と待ち受けの両方で知らせると、同じ入力を二度扱ったり、消したあとのファイルを読みにいったりするため。
 
