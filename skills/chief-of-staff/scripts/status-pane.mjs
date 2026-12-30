@@ -68,6 +68,7 @@ function fit(line, cols) {
 // 色の決まり: 色を付けるのは、ユーザーが手を動かすものだけ（SKILL.md の「状況のペイン」）。
 //   黄（act）: ユーザーが見て決める・進める。レビュー待ち、承認済み（マージ待ち）、質問中、消してよい worktree
 //   赤（danger）: このままマージすると中身が失われる。付け替え要
+//   水色に下線（linkStyle）: リンク（PR の番号、見に行く所の URL）。状態ではなく、クリックできる印
 //   色なし: ユーザタスクの節（節そのものがユーザーのすることなので、色で分ける要が無い）と、staff や chief の番のもの（作業中、待機、draft、変更を求められた、未コミット、未読の報告）。薄く（dim）するだけ
 // NO_COLOR が設定されていれば、色も太字・薄字も付けない（https://no-color.org/）
 const plain = Boolean(process.env.NO_COLOR);
@@ -76,9 +77,10 @@ const bold = sgr("1");
 const dim = sgr("2");
 const act = sgr("33");
 const danger = sgr("1;31");
+const linkStyle = sgr("4;36"); // リンクは水色（シアン）に下線。状態の色とは別に、番号や URL の文字だけに付ける
 // PR の番号を、クリックで開けるリンク（OSC 8）にする。STATUS_PLAIN_LINKS が設定されていれば、URL をそのまま出す
 const plainLinks = Boolean(process.env.STATUS_PLAIN_LINKS);
-const link = (url, text) => (plainLinks ? `${text} ${url}` : `\x1b]8;;${url}\x1b\\${text}\x1b]8;;\x1b\\`);
+const link = (url, text) => (plainLinks ? `${text} ${linkStyle(url)}` : `\x1b]8;;${url}\x1b\\${linkStyle(text)}\x1b]8;;\x1b\\`);
 const userStates = new Set(["レビュー待ち", "承認済み"]);
 // 見に行く所。URL はリンクにし、github.com とオーナーを省いて短く見せる（literary-arts#157/files）。パスはファイル名#節を先に出す
 const source = (s) =>
