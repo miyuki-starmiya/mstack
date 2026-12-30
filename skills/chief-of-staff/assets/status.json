@@ -1,0 +1,19 @@
+{
+  "updated_at": "<HH:MM:SS>",
+  "staff": [
+    { "name": "staff-1", "tab": "staff", "state": "作業中", "task": "<タスクの中身を 1 行で>", "pr": "<いまのタスクで積む PR の URL。新しい PR か、PR に積まないなら null>" },
+    { "name": "staff-2", "tab": "staff", "state": "待機", "task": "", "pr": null },
+    { "name": "staff-3", "tab": "staff-extra", "state": "質問中", "task": "<タスクの中身を 1 行で>", "pr": null }
+  ],
+  "waiting": [{ "task": "<順番待ちのタスク>", "for": "staff-1 の後" }],
+  "prs": [{ "url": "<PR の URL>", "staff": "staff-1", "unit": "<何をまとめたか>" }],
+  "user_tasks": [
+    {
+      "what": "<判断の中身の要約。案があるなら案そのもの（例: 案 A「…」か案 B「…」か）>",
+      "source": ["<見に行く所: PR のファイルや Issue の URL>", "<リポジトリのファイルのパス#節の名前>"],
+      "staff": "staff-3",
+      "kind": "質問"
+    }
+  ],
+  "repos": ["<作業のリポジトリの絶対パス>"]
+}

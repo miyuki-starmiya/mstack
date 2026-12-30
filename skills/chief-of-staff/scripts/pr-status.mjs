@@ -1,9 +1,11 @@
 #!/usr/bin/env node
-// PR スタックの状態を、PR ごとに 1 行（URL と状態）で出す。chief が報告の前に 1 回だけ呼ぶ。
+// PR スタックの状態を、PR ごとに 1 行で出す。chief が報告の前に 1 回だけ呼ぶ。
 // 使い方: node pr-status.mjs <PR の URL>...
+// 列（タブ区切り）: URL、状態、積んだ PR なら「base: <ブランチ>」、付け替えが要れば「付け替え要: base の #<n> はマージ済み。base を <既定のブランチ> にしてからマージ」、
+//   base と衝突していれば「衝突あり: …」、GitHub がまだ判定していなければ「衝突: 判定中 …」
 // 状態: draft / レビュー待ち / 変更を求められた / 承認済み / マージ済み / 閉じた / 読めない
 // レビューの要らないリポジトリでは reviewDecision が空なので、開いた PR はレビュー待ちと出す
-import { spawnSync } from "node:child_process";
+import { readPr } from "./github.mjs";
 
 const urls = process.argv.slice(2);
 if (urls.length === 0) {
@@ -11,24 +13,12 @@ if (urls.length === 0) {
   process.exit(2);
 }
 
-function label(pr) {
-  if (pr.state === "MERGED") return "マージ済み";
-  if (pr.state === "CLOSED") return "閉じた";
-  if (pr.isDraft) return "draft";
-  if (pr.reviewDecision === "CHANGES_REQUESTED") return "変更を求められた";
-  if (pr.reviewDecision === "APPROVED") return "承認済み";
-  return "レビュー待ち";
-}
-
-for (const url of urls) {
-  const r = spawnSync("gh", ["pr", "view", url, "--json", "state,isDraft,reviewDecision"], { encoding: "utf8" });
-  let state = "読めない";
-  if (r.status === 0) {
-    try {
-      state = label(JSON.parse(r.stdout));
-    } catch {
-      // 読めない、のまま
-    }
-  }
-  process.stdout.write(`${url}\t${state}\n`);
+const infos = await Promise.all(urls.map(readPr));
+for (const i of infos) {
+  const cols = [i.url, i.state];
+  if (i.base) cols.push(`base: ${i.base}`);
+  if (i.retarget) cols.push(`付け替え要: base の #${i.retarget.number} はマージ済み。base を ${i.retarget.to} にしてからマージ`);
+  if (i.conflict) cols.push(`衝突あり: base の ${i.pr.baseRefName} と衝突。staff が解くまで、レビューもマージも頼まない`);
+  if (i.mergeUnknown) cols.push("衝突: 判定中（GitHub がまだ判定していない）。少し置いて読み直す");
+  process.stdout.write(`${cols.join("\t")}\n`);
 }

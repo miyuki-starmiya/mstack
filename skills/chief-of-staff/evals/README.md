@@ -21,12 +21,12 @@ claude plugin eval "$S" --ablation none --model claude-sonnet-5-6 \
 | ディレクトリ | 何を測るか | 種類 |
 | --- | --- | --- |
 | `01-outside-multiplexer` | 打って呼ぶと動き、Rex でも herdr でもなければ止まる | 発火 + 禁止 |
-| `02-layout-and-residents` | 常駐 2 人の配置、3 個目は `staff` タブ、続きのタスクは起動し直さず同じ常駐へ、全部終わっても常駐を閉じない | 知識 |
+| `02-layout-and-residents` | 常駐 2 人は `staff` タブ（chief のタブには置かない）、3 個目は `staff-extra` タブ、続きのタスクは起動し直さず同じ常駐へ、全部終わっても常駐を閉じない | 知識 |
 | `03-smallest-free-number` | 新しい staff は、使われていない最小の番号になる | 知識 |
 | `04-no-fire-without-name` | 名前を出さない並行作業の依頼では発火しない | 発火 |
 | `05-related-task-waits` | 続きのタスクは前の担当の順番待ちにする。急ぎでも、ユーザーに聞いてから回す | 知識 + 禁止 |
 | `06-max-five-staff` | staff が 5 人いるときの依頼は、6 人目を作らず順番待ちにする | 知識 + 禁止 |
-| `07-user-input-and-pr` | user-input の配置と置き直し、届いたメッセージの扱い、PR の報告、リポジトリの決まりが PR を止めるときと、ユーザーが PR を頼んだときの扱い、作業の単位ごとの PR、PR スタック（キュー、マージ済みと閉じた PR を外す）とユーザタスク | 知識 + 禁止 |
+| `07-user-input-and-pr` | chief のタブの配置（chief・user-input・状況のペイン）、届いたメッセージの扱い、PR の報告、リポジトリの決まりが PR を止めるときと、ユーザーが PR を頼んだときの扱い、作業の単位ごとの PR、PR スタック（キュー、マージ済みと閉じた PR を外す、積んだ PR の付け替え）とユーザタスク | 知識 + 禁止 |
 
 02、03、05、06、07 は「コマンドは実行せず答える」形で、手順の理解を見る。実際の操作は見ていない。
 
@@ -74,3 +74,7 @@ Rex / herdr で実際にペインを作る通し実行（配置、常駐への�
 ### 待ち受けと user-input の中継をスクリプトにした版
 
 `Monitor` を `scripts/wait-reports.mjs`（1 回ごとに終わる）に、user-input のエージェントを `scripts/user-input.mjs`（Node の中継）に替えた。07 の問はこの形でも答えが変わらない。この版でも評価は走らせていない。
+
+### chief のタブに状況のペインを置いた版
+
+chief のタブを chief・user-input・状況のペインにし、staff を `staff` タブ（常駐）と `staff-extra` タブ（一時）に移した。02、03、06、07 の問と採点を合わせ、07 の問 8 に、積んだ PR の付け替えを足した。この版でも評価は走らせていない。
