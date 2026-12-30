@@ -161,6 +161,10 @@ function unread(name) {
   return marks;
 }
 
+// 3 つの節（staff、PR スタック、ユーザタスク）の行の形をそろえる: 右寄せの番号「 1.」の後ろに中身、補足は下の行に字下げ
+const item = (k, text) => `  ${String(k).padStart(2)}. ${text}`;
+const sub = (text) => `      ${text}`;
+
 function lines() {
   const L = [];
   const updated = status?.updated_at ? `status.json ${status.updated_at}` : "status.json まだ無し";
@@ -172,13 +176,15 @@ function lines() {
   }
 
   L.push("", bold("■ staff"));
+  let m = 0;
   for (const s of status.staff ?? []) {
     const marks = unread(s.name);
     const state = s.state === "質問中" ? act(s.state) : s.state === "待機" ? dim(s.state) : (s.state ?? "?");
-    L.push(`  ${s.name.padEnd(8)} ${state}${marks.length ? ` ${dim(marks.join("・"))}` : ""}  ${s.task ?? ""}${s.tab ? dim(`  [${s.tab}]`) : ""}`);
+    L.push(item(++m, `${s.name}  ${state}${marks.length ? `  ${dim(marks.join("・"))}` : ""}${s.tab ? dim(`  [${s.tab}]`) : ""}`));
+    if (s.task) L.push(sub(s.task));
   }
   if (!(status.staff ?? []).length) L.push(dim("  なし"));
-  for (const w of status.waiting ?? []) L.push(`  ${dim("待ち")}     ${w.task}${w.for ? dim(`（${w.for}）`) : ""}`);
+  for (const w of status.waiting ?? []) L.push(`  ${dim("待ち:")} ${w.task}${w.for ? dim(`（${w.for}）`) : ""}`); // 番号の行の補足に見えないよう、節の字下げに置く
 
   const stack = status.prs ?? [];
   L.push("", bold("■ PR スタック"));
@@ -193,10 +199,11 @@ function lines() {
     // staff がこの PR に積む作業をしているあいだは、レビューに出さない（作業のあとにレビューのやり直しになるため）
     const worker = (status.staff ?? []).find((s) => s.pr === p.url && ["作業中", "質問中"].includes(s.state));
     const state = !i ? dim("読み中") : worker && i.pr?.state === "OPEN" ? `作業中（${worker.name}）` : userStates.has(i.state) ? act(i.state) : i.state;
-    L.push(`  ${String(n).padStart(2)} ${num} ${state}  ${p.staff ?? ""}  ${dim(`${repo}  ${p.unit ?? ""}`)}`);
-    if (i?.base) L.push(`       ${dim(`base: ${i.base}`)}`);
+    L.push(item(n, `${num}  ${state}  ${p.staff ?? ""}`));
+    L.push(sub(dim([repo, p.unit].filter(Boolean).join("  "))));
+    if (i?.base) L.push(sub(dim(`base: ${i.base}`)));
     if (i?.retarget) {
-      L.push(`       ${danger(`付け替え要: base の #${i.retarget.number} はマージ済み。base を ${i.retarget.to} にしてからマージ`)}`);
+      L.push(sub(danger(`付け替え要: base の #${i.retarget.number} はマージ済み。base を ${i.retarget.to} にしてからマージ`)));
       retargets.push({ url: p.url, text: `${num} の base を ${i.retarget.to} に付け替える（#${i.retarget.number} がマージ済み）` });
     }
   }
@@ -212,15 +219,15 @@ function lines() {
   // ユーザタスクの節は、どれもユーザーがすることなので色を付けない
   let k = 0; // 番号を付ける（PR スタックと同じく右寄せ）
   for (const t of tasks) {
-    L.push(`  ${String(++k).padStart(2)}. ${t.what}${t.staff || t.kind ? dim(`（${[t.staff, t.kind].filter(Boolean).join("・")}）`) : ""}`);
+    L.push(`${item(++k, t.what)}${t.staff || t.kind ? dim(`（${[t.staff, t.kind].filter(Boolean).join("・")}）`) : ""}`);
     const src = [t.source ?? []].flat().filter(Boolean);
     // 1 つずつ行を分ける（パスは長く、並べると幅に収まらないため）
-    if (!src.length) L.push(`      ${dim("見る所: （未記入。chief が足す）")}`);
-    for (const x of src) L.push(`      ${dim("→")} ${source(x)}`);
+    if (!src.length) L.push(sub(dim("見る所: （未記入。chief が足す）")));
+    for (const x of src) L.push(sub(`${dim("→")} ${source(x)}`));
   }
   for (const r of retargets) {
-    L.push(`  ${String(++k).padStart(2)}. ${r.text}${dim("（積んだ PR の扱い）")}`);
-    L.push(`      ${dim("→")} ${source(r.url)}`);
+    L.push(item(++k, `${r.text}${dim("（積んだ PR の扱い）")}`));
+    L.push(sub(`${dim("→")} ${source(r.url)}`));
   }
   if (tasks.length + retargets.length === 0) L.push(dim("  なし"));
 
