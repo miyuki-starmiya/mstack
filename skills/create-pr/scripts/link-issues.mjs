@@ -6,12 +6,11 @@
 // --expect: この PR が Development 欄に紐づくはずの Issue。本文に Closes が無い、または繋いでも載らなければ NG にする
 // （Issue に対応する作業の PR は、Issue から辿れるよう、必ず Development 欄に紐づけるため）。
 //
-// 本文の閉じるキーワードだけでは、Development 欄に載らないことがある（移植元の team-tools の create-pr では、
-// 既定のブランチに向いていない PR が、キーワードがあっても載らなかった）。どのリポジトリでも確かに載るよう、
+// 本文の閉じるキーワードだけでは、Development 欄に載らないことがある（既定のブランチに向いていない PR など）。どのリポジトリでも確かに載るよう、
 // GraphQL の addCloseIssueReferences（Issue の画面の Development から手で繋ぐのと同じ操作）で繋ぐ。
 // 本文の Closes は消さない（マージで Issue を閉じるため）。
 //
-// マージのあとに本文へ Closes を足しても、Issue は閉じない（literary-arts#167）。PR がマージ済みなら繋がず、
+// マージのあとに本文へ Closes を足しても、Issue は閉じない。PR がマージ済みなら繋がず、
 // Closes の Issue が開いたままなら NG を出す（閉じるには、その Issue を Closes で結んだ新しい PR が要る）。
 // 既に載っている Issue には何もしない。繋いだあとに closingIssuesReferences を読み直し、載ったかを確かめる。
 // HTML コメント（<!-- … -->）とコード（``` か ~~~ のブロックと ` の中）のキーワードは数えない（GitHub も数えない）。

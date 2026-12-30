@@ -96,4 +96,4 @@ chief が作っていないペインとタブは閉じない。
 
 ## 確かめたこと
 
-user-input と状況のペインの節（`agent rename`、`pane split --direction down|right`、`pane run`、`pane move --tab --split --target-pane`）は、herdr 0.8.2 の `--help` で引数があることだけを確かめた（2026-12-30）。herdr の中で実際に動かしてはいない。とくに、同じタブの中で `pane move` が使えるかと、chief のように `agent start` で起動していないエージェントに `agent rename` で名前を付けられるかは、確かめていない。動かなければ、user-input は chief と staff-1 の下に広がったままにして、ユーザーに伝える。
+user-input と状況のペインの節（`agent rename`、`pane split --direction down|right`、`pane run`、`pane move --tab --split --target-pane`）は、herdr 0.8.2 の `--help` で引数があることだけを確かめた。herdr の中で実際に動かしてはいない。とくに、同じタブの中で `pane move` が使えるかと、chief のように `agent start` で起動していないエージェントに `agent rename` で名前を付けられるかは、確かめていない。動かなければ、user-input は chief と staff-1 の下に広がったままにして、ユーザーに伝える。

@@ -54,7 +54,7 @@ export function stateLabel(pr) {
 // PR を 1 本読む。base が既定のブランチでなければ（積んだ PR）、base のブランチの PR がマージ済みかも調べる。
 // 下がマージされたあと、上の base を既定のブランチに付け替えずにマージすると、中身が既定のブランチに入らないため
 // 開いた PR は、base との衝突（mergeable）も読む。状態の言葉（レビュー待ちなど）は reviewDecision だけで決まり、
-// 衝突していてもレビュー待ちと出るので、ユーザーにレビューとマージを頼んでしまったことがあるため（literary-arts#157）
+// 衝突していてもレビュー待ちと出る。衝突した PR をユーザーにレビューとマージを頼まないよう、別に読む
 // mergeable が UNKNOWN のときは、GitHub がまだ判定していない（読むと判定が始まる）。次に読むときに分かる
 export async function readPr(url) {
   const pr = await json("gh", ["pr", "view", url, "--json", "number,title,state,isDraft,reviewDecision,baseRefName,headRefName,headRefOid,mergeable"]);

@@ -25,4 +25,4 @@ claude plugin eval "$S" --ablation none --model claude-sonnet-5-6 \
 
 ## 測定結果
 
-まだ走らせていない。
+測定の記録は、ここに書かず、mstack の Issue に書く。

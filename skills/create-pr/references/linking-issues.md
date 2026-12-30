@@ -6,7 +6,7 @@ PR の本文に閉じるキーワード（`Closes`、`Resolves`、`Fixes`）を�
 
 ## Issue を手で閉じない
 
-PR で進めている Issue は、`gh issue close` や画面のボタンで閉じない。成果がマージされる前に Issue が閉じ、マージされずに終わったときに、終わっていない Issue が閉じたまま残るため（literary-arts#147 は、成果の PR #167 がマージ前のうちに手で閉じられ、開き直して #167 に `Closes` を書いた）。
+PR で進めている Issue は、`gh issue close` や画面のボタンで閉じない。成果がマージされる前に Issue が閉じ、マージされずに終わったときに、終わっていない Issue が閉じたまま残るため。
 
 - 作業の工程が終わった、決定が出た、と思っても、Issue は PR のマージで閉じる。
 - もう手で閉じてしまったら、開き直し（`gh issue reopen`）、成果の PR の本文に `Closes` を書く。成果の PR がもうマージされていれば、下の「マージのあとに足しても閉じない」。
@@ -14,7 +14,7 @@ PR で進めている Issue は、`gh issue close` や画面のボタンで閉�
 
 ## Closes は PR を作るときに書く
 
-`Closes` は、PR を作るときの本文に書く。遅くともマージの前に書く。**マージのあとに本文へ `Closes` を足しても、Issue は閉じない。** Issue を閉じるのは、マージの時点で本文にあったキーワード（と、Development 欄に繋いだ PR）だけのため（literary-arts#167 は、マージのあとに本文へ `Closes #147` を足したが、#147 は閉じなかった。#169 で閉じ直した）。
+`Closes` は、PR を作るときの本文に書く。遅くともマージの前に書く。**マージのあとに本文へ `Closes` を足しても、Issue は閉じない。** Issue を閉じるのは、マージの時点で本文にあったキーワード（と、Development 欄に繋いだ PR）だけのため。
 
 - マージ済みの PR で閉じ損ねた Issue は、その Issue を `Closes` で結んだ新しい PR（閉じ損ねた経緯を書く、小さな変更でよい）を作って閉じる。リポジトリを変える中身が無ければ、閉じてよいかをユーザーに聞く。
 - `link-issues.mjs` は、マージ済みの PR に `Closes` の開いた Issue があれば `NG` を出す（4.）。
@@ -61,7 +61,7 @@ node "${CLAUDE_SKILL_DIR}/scripts/link-issues.mjs" --pr <PR の URL>            
 node "${CLAUDE_SKILL_DIR}/scripts/link-issues.mjs" --pr <PR の URL> --dry-run   # 繋がずに、繋ぐ Issue を出すだけ
 ```
 
-本文のキーワードだけでは、Development 欄に載らないことがある（移植元の team-tools の create-pr では、既定のブランチに向いていない PR が、`Closes` を書いても載らなかった）。スクリプトは GraphQL の `addCloseIssueReferences`（Issue の画面の Development から手で繋ぐのと同じ操作）で繋ぎ、読み直して確かめる。
+本文のキーワードだけでは、Development 欄に載らないことがある（既定のブランチに向いていない PR など）。スクリプトは GraphQL の `addCloseIssueReferences`（Issue の画面の Development から手で繋ぐのと同じ操作）で繋ぎ、読み直して確かめる。
 
 - PR がもうマージ済みなら、繋がない（繋いでも閉じない）。`Closes` の Issue が閉じていれば `OK`、開いていれば `NG` を出す（上の「Closes は PR を作るときに書く」）。
 - `--expect` には、この PR が紐づくはずの Issue（task.md の「Issue」の欄など）を渡す。本文の `Closes` に無ければ `NG`（本文を直してから流し直す）。何本でも繰り返せる。
