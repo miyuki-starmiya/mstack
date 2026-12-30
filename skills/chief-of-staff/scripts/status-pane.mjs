@@ -171,7 +171,7 @@ function lines() {
     return L;
   }
 
-  L.push("", bold(`■ staff（${(status.staff ?? []).length} 人）`));
+  L.push("", bold("■ staff"));
   for (const s of status.staff ?? []) {
     const marks = unread(s.name);
     const state = s.state === "質問中" ? act(s.state) : s.state === "待機" ? dim(s.state) : (s.state ?? "?");
@@ -181,8 +181,7 @@ function lines() {
   for (const w of status.waiting ?? []) L.push(`  ${dim("待ち")}     ${w.task}${w.for ? dim(`（${w.for}）`) : ""}`);
 
   const stack = status.prs ?? [];
-  const open = stack.filter((p) => !["マージ済み", "閉じた"].includes(prs.get(p.url)?.state));
-  L.push("", bold(`■ PR スタック（${open.length} 本）`));
+  L.push("", bold("■ PR スタック"));
   let n = 0;
   const retargets = [];
   for (const p of stack) {
@@ -209,17 +208,18 @@ function lines() {
   }
 
   const tasks = status.user_tasks ?? [];
-  L.push("", bold(`■ ユーザタスク（${tasks.length + retargets.length}）`));
+  L.push("", bold("■ ユーザタスク"));
   // ユーザタスクの節は、どれもユーザーがすることなので色を付けない
+  let k = 0; // 番号を付ける（PR スタックと同じく右寄せ）
   for (const t of tasks) {
-    L.push(`  - ${t.what}${t.staff || t.kind ? dim(`（${[t.staff, t.kind].filter(Boolean).join("・")}）`) : ""}`);
+    L.push(`  ${String(++k).padStart(2)}. ${t.what}${t.staff || t.kind ? dim(`（${[t.staff, t.kind].filter(Boolean).join("・")}）`) : ""}`);
     const src = [t.source ?? []].flat().filter(Boolean);
     // 1 つずつ行を分ける（パスは長く、並べると幅に収まらないため）
     if (!src.length) L.push(`      ${dim("見る所: （未記入。chief が足す）")}`);
     for (const x of src) L.push(`      ${dim("→")} ${source(x)}`);
   }
   for (const r of retargets) {
-    L.push(`  - ${r.text}${dim("（積んだ PR の扱い）")}`);
+    L.push(`  ${String(++k).padStart(2)}. ${r.text}${dim("（積んだ PR の扱い）")}`);
     L.push(`      ${dim("→")} ${source(r.url)}`);
   }
   if (tasks.length + retargets.length === 0) L.push(dim("  なし"));
