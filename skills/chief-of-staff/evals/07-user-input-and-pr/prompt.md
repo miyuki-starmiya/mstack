@@ -13,3 +13,5 @@ allowed_tools: [Read, Glob, Grep, Skill]
 3. user-input から「<REPORT_DIR>/user-input.20261230-101500.msg.md を読んで。ユーザーからの入力です。」が届きました。chief はどうしますか。同じ文がもう一度届き、そのファイルがもう無いときはどうしますか。
 4. staff-1 の done に「`PR: https://github.com/example/repo/pull/12`」とありました。ユーザーへの報告に何を含めますか。
 5. 作業のリポジトリの AGENTS.md に「コミットはユーザーが行う」とあるタスクで、staff はコミットと PR をどうしますか。
+6. 5. と同じリポジトリで、ユーザーが「このタスクは PR にして」と頼みました。staff はどうしますか。
+7. staff-1 が 3 つの作業の単位を持つタスクを進めています。PR はいつ、何本作りますか。chief がユーザーに報告するとき、末尾に何を付けますか。
