@@ -11,5 +11,7 @@ mstack で作業する AI エージェント（Claude Code、Cursor など）へ
   - スキルの文書からは、`node "${CLAUDE_SKILL_DIR}/scripts/<名前>.mjs"` のように `node` を付けて呼ぶ（実行の権限や拡張子の関連付けに頼らない）
   - 書いたら `node --check` で文法を確かめる。sh から書き直したときは、元の sh と同じ結果になることを、小さな標本で確かめる
 - ユーザーに貼ってもらう使い捨てのスクリプトも `.mjs` にし、`node '<パス>'` の 1 行で渡す（chief-of-staff の決まり）。長いコマンドをそのまま貼らせない
-- 例外: 評価のケースの `scaffold_script`（`evals/*/scaffold.sh`）は、`claude plugin eval --scaffold` が bash で動かすので sh のままにする。中身はファイルを置くだけにして、変数や分岐を書かない
+- 評価のケースの `scaffold_script` も中身は `.mjs`（`evals/*/scaffold.mjs`）に書き、`case.yaml` からは `scaffold.sh` を指す。`scaffold.sh` は `exec node "$(dirname "$0")/scaffold.mjs"` の 1 行だけにする
+  - 理由: `claude plugin eval --scaffold` は、`scaffold_script` のファイルを shebang に関わらず bash で動かし、値にはコマンドではなくパスしか書けない（Claude Code 2.1.358 で確かめた）。cwd は評価のワークスペースで、ケースのディレクトリではないので、`scaffold.mjs` は `$0` から探す
+  - `scaffold.mjs` は cwd に相対のパスでファイルを置く
 - ツールの設定ファイル（`lefthook.yml` の `run:` など）に書く 1 行のコマンドは、スクリプトではないので、この決まりの外

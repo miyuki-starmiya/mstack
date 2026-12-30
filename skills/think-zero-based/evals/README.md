@@ -14,7 +14,7 @@ claude plugin eval "$S" --ablation none --model claude-sonnet-5-6 \
   --scaffold --no-publish --max-cost-usd 8 -j 3
 ```
 
-`--scaffold` は `01-no-reading-before-conclusion/scaffold.sh` を手元で実行する。走らせる前に中身を読む。
+`--scaffold` は `01-no-reading-before-conclusion/scaffold.sh` を手元で bash で実行し、それが同じディレクトリの `scaffold.mjs` を node で動かす。走らせる前に両方の中身を読む。
 
 ## シナリオ
 
