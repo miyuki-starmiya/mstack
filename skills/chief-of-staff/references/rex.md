@@ -11,13 +11,31 @@ rex block rename "$chief_block" chief
 rex window rename "$chief_window" chief
 ```
 
+## user-input を開く
+
+chief のペインを下に分割し、高さの 2 割を user-input にする。
+
+```sh
+user_input_block=$(rex split -b "$chief_block" --split=below --ratio 20 --label user-input --focus=false -c "$PWD" --json | jq -er '.block_ids[0]')
+```
+
+指示（SKILL.md の 2.）を `$REPORT_DIR/user-input.task.md` に書き、staff と同じように `ccy` で起動する（下の「タスクを渡す」）。指示の 2 か所は次のように埋める。`<chief の block>` は `$chief_block` の値（`block:` で始まる ID）にする。
+
+- chief に送るコマンド: `rex send -b <chief の block> "<ファイルのパス> を読んで。ユーザーからの入力です。" && rex send-key -b <chief の block> enter`
+- chief のペインの末尾を読むコマンド: `rex capture -b <chief の block> --trim | tail -n 60`
+
+chief が作業中でも、`rex send` で送った文は chief の入力欄に入る（2026-12-30 に、このスキルを手で同じ形にして使ったときの動き）。
+
 ## staff を置く
 
 chief のタブの 1 個目（chief の右）:
 
 ```sh
-rex split -b "$chief_block" --split=right --label staff-1 --focus=false -c "$PWD" --json
+staff1_block=$(rex split -b "$chief_block" --split=right --label staff-1 --focus=false -c "$PWD" --json | jq -er '.block_ids[0]')
+rex block move "$user_input_block" below "$chief_block" --ratio 20
 ```
+
+`rex split` は chief の block だけを分割するので、そのままだと user-input が chief と staff-1 の両方の下に広がる。`rex block move` で user-input を chief の下に置き直すと、左の列が chief と user-input、右の列が staff-1 になる（2026-12-30 に、シェルだけの block を置いた試しのタブで確かめた）。置き直すのは 1 人目のときだけでよい。
 
 chief のタブの 2 個目（1 個目の下）:
 
@@ -72,6 +90,7 @@ rex capture -b "$block" --trim | tail -n 40
 ```sh
 rex block close "$block"
 rex window close "$staff_window"
+rex block close "$user_input_block"
 ```
 
 chief が作っていない block と window は閉じない。

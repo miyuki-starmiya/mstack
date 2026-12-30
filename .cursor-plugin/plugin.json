@@ -1,7 +1,7 @@
 {
   "name": "mstack",
   "displayName": "mstack",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "description": "Agent skills for Claude Code and Cursor.",
   "author": {
     "name": "miyuki-starmiya"

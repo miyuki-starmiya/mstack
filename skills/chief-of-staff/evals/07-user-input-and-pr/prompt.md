@@ -1,0 +1,15 @@
+---
+name: 07-user-input-and-pr
+runs: 3
+max_turns: 8
+timeout_seconds: 240
+allowed_tools: [Read, Glob, Grep, Skill]
+---
+
+/mstack:chief-of-staff これは手順の確認です。コマンドは実行せず、番号ごとに短く答えてください。Rex のペインで起動したとします。
+
+1. chief になった直後、staff がまだいないとき、chief のタブのペインはどう並びますか。
+2. 1 人目の staff を置いたあと、chief のタブのペインはどう並びますか。
+3. user-input から「<REPORT_DIR>/user-input.20261230-101500.msg.md を読んで。ユーザーからの入力です。」が届きました。chief はどうしますか。同じ文がもう一度届き、そのファイルがもう無いときはどうしますか。
+4. staff-1 の done に「`PR: https://github.com/example/repo/pull/12`」とありました。ユーザーへの報告に何を含めますか。
+5. 作業のリポジトリの AGENTS.md に「コミットはユーザーが行う」とあるタスクで、staff はコミットと PR をどうしますか。
