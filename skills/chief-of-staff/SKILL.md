@@ -149,7 +149,7 @@ staff タブ（常駐）
 
 「PR」は、git のリポジトリを変えるタスクなら「作る」が既定。ブランチの push と PR の作成は、このスキルの決まりとして staff が行う（マージは含まない。「承認済みの操作」にあるときだけ）。ユーザーが PR にしないと言ったタスクは「作らない」にし、その原文を理由に書く。
 
-**Issue**: タスクに対応する Issue があれば、指示の「Issue」の欄に書く。staff は mstack の [create-pr](../create-pr/SKILL.md) で PR を作り、PR を作るときの本文の `Closes` で Issue を結ぶ（Closes と Refs の分け方、Development 欄への紐付けも create-pr に任せ、ここには写さない）。**chief も staff も、Issue を手で閉じない。** Issue は PR のマージで閉じる。手で閉じると、成果がマージされる前に Issue が閉じる（literary-arts#147 は、成果の PR #167 のマージ前に手で閉じられた）。マージのあとに本文へ `Closes` を足しても閉じない（#167 で起き、#169 で閉じ直した）ので、`Closes` は PR を作るときに書かせる。
+**Issue**: タスクに対応する Issue があれば、指示の「Issue」の欄に書く。staff は mstack の [create-pr](../create-pr/SKILL.md) で PR を作り、PR を作るときの本文の `Closes` で Issue を結び、Issue の Development 欄に紐づいたことを確かめさせる（Closes と Refs の分け方、sub-issue の切り方、紐付けと確かめ方も create-pr に任せ、ここには写さない）。**Issue に対応する作業の PR は、必ず Issue の Development 欄に紐づける**（ユーザーの「IssueからPRを辿れないのはダメだから、Developmentにはちゃんと紐づくようにしてね。基本IssueはPRに紐づく。ただ、IssueがないPRはあってもいい」）。done の PR の行に、紐づけた Issue と `link-issues.mjs` の `OK`・`LINKED` が無ければ、staff に確かめさせてから PR スタックに足す。**chief も staff も、Issue を手で閉じない。** Issue は PR のマージで閉じる。手で閉じると、成果がマージされる前に Issue が閉じる（literary-arts#147 は、成果の PR #167 のマージ前に手で閉じられた）。マージのあとに本文へ `Closes` を足しても閉じない（#167 で起き、#169 で閉じ直した）ので、`Closes` は PR を作るときに書かせる。
 
 **スキルの改善**: staff がスキルを使って作業したら、作業の終わりに mstack の [retro-skill](../retro-skill/SKILL.md) で、そのスキルへの学びを PR にさせる。何を残すか、どこに書くか、どの PR に積むかは retro-skill に任せ、ここには写さない（retro-skill は chief-of-staff の外でも単体で使うため）。指示の「スキルの改善」は「する」が既定。chief は積む先だけを調整する: 同じスキルの改善の PR に、ほかの staff が積む作業をしているあいだ（`status.json` の `pr`）は「done に書くだけ（<URL> は staff-<M> が作業中）」にする（1 本の PR のブランチを 2 人で持たないため）。ユーザーが要らないと言ったら「しない」にし、原文を理由に書く。
 

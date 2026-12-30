@@ -3,7 +3,7 @@
 //   node --test skills/create-pr/scripts/
 import assert from "node:assert/strict";
 import test from "node:test";
-import { closingRefs } from "./link-issues.mjs";
+import { closingRefs, normalizeRef } from "./link-issues.mjs";
 
 const repo = "o/r";
 
@@ -23,4 +23,11 @@ test("HTML コメントとコードの中は拾わない", () => {
 
 test("1 行に並べた 2 本目には掛からず、重なりは 1 つにする", () => {
   assert.deepEqual(closingRefs("Closes #10, #11\nCloses #10", repo), ["o/r#10"]);
+});
+
+test("--expect の値を owner/repo#番号 にする", () => {
+  assert.equal(normalizeRef("https://github.com/x/y/issues/3", repo), "x/y#3");
+  assert.equal(normalizeRef("#4", repo), "o/r#4");
+  assert.equal(normalizeRef("x/y#5", repo), "x/y#5");
+  assert.equal(normalizeRef("https://github.com/x/y/pull/6", repo), null);
 });

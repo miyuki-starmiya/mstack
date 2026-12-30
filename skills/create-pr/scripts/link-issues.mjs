@@ -1,7 +1,10 @@
 #!/usr/bin/env node
 // PR の本文で Closes（Fixes・Resolves）した Issue を、Issue の Development 欄に直接繋ぐ。
 //
-//   node link-issues.mjs --pr <PR の URL> [--dry-run]
+//   node link-issues.mjs --pr <PR の URL> [--expect <Issue の URL か owner/repo#番号>]... [--dry-run]
+//
+// --expect: この PR が Development 欄に紐づくはずの Issue。本文に Closes が無い、または繋いでも載らなければ NG にする
+// （Issue に対応する作業の PR は、Issue から辿れるよう、必ず Development 欄に紐づけるため）。
 //
 // 本文の閉じるキーワードだけでは、Development 欄に載らないことがある（移植元の team-tools の create-pr では、
 // 既定のブランチに向いていない PR が、キーワードがあっても載らなかった）。どのリポジトリでも確かに載るよう、
@@ -26,6 +29,12 @@ const ISSUE_QUERY = "query($o:String!,$n:String!,$i:Int!){repository(owner:$o,na
 const LINK = "mutation($i:ID!,$p:[ID!]!){addCloseIssueReferences(input:{issueId:$i,pullRequestIds:$p}){issue{number}}}";
 
 // 本文の閉じるキーワードが指す Issue の ["owner/repo#番号"]。HTML コメントとコードの中は数えない。重なりは 1 つにする
+// --expect の値を "owner/repo#番号" にする
+export function normalizeRef(s, repo) {
+  const m = /github\.com\/([\w.-]+\/[\w.-]+)\/issues\/(\d+)/.exec(s) ?? /^(?:([\w.-]+\/[\w.-]+))?#(\d+)$/.exec(s);
+  return m ? `${m[1] ?? repo}#${m[2]}` : null;
+}
+
 export function closingRefs(body, repo) {
   const text = (body ?? "").replace(NOT_PROSE, "");
   const out = [];
@@ -107,13 +116,23 @@ function main(argv) {
   const m = url && /github\.com\/([\w.-]+\/[\w.-]+)\/pull\/(\d+)/.exec(url);
   if (!m) die("使い方: node link-issues.mjs --pr <PR の URL> [--dry-run]");
   const [repo, number] = [m[1], Number(m[2])];
+  const expect = [];
+  argv.forEach((a, i) => {
+    if (a !== "--expect") return;
+    const ref = normalizeRef(argv[i + 1] ?? "", repo);
+    if (!ref) die(`NG --expect は Issue の URL か owner/repo#番号: ${argv[i + 1]}`);
+    expect.push(ref);
+  });
   const pr = fetchPr(repo, number);
   const want = closingRefs(pr.body, repo);
+  // 紐づくはずの Issue が本文の Closes に無ければ、繋ぐ前に NG（本文に書くのが先。マージのあとに足しても閉じない）
+  const missing = expect.filter((r) => !want.includes(r));
+  for (const r of missing) console.log(`NG ${r}: 本文に Closes が無い。PR の本文に Closes ${r.startsWith(`${repo}#`) ? r.slice(repo.length) : r} を書いてから流し直す`);
   if (!want.length) {
-    console.log(`${pr.url}: 本文に Closes が無い。何もしない`);
-    return 0;
+    if (!missing.length) console.log(`${pr.url}: 本文に Closes が無い。何もしない（Issue の無い PR ならこれでよい）`);
+    return missing.length ? 1 : 0;
   }
-  if (pr.state === "MERGED") return checkMerged(want);
+  if (pr.state === "MERGED") return checkMerged(want) || (missing.length ? 1 : 0);
   const have = linked(pr);
   const todo = want.filter((r) => !have.has(r));
   const failed = new Map();
@@ -142,7 +161,7 @@ function main(argv) {
       console.log(`NG ${r}: ${failed.get(r) ?? "Development 欄に載らなかった"}。Issue の画面の Development から手で繋ぐ`);
     }
   }
-  return bad ? 1 : 0;
+  return bad || missing.length ? 1 : 0;
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1]).href) process.exit(main(process.argv.slice(2)));

@@ -24,7 +24,7 @@ team-tools の create-pr（ai-tools）から、どのリポジトリでも同じ
 ## 3. 本文を書く
 
 1. `.github/PULL_REQUEST_TEMPLATE.md`（無ければ `.github/pull_request_template.md`）があれば、その形で書く。無ければ「何をしたか」「確かめたこと」「確かめていないこと」の節で書く。テンプレートの HTML コメントは消さない。
-2. **結ぶ Issue を決めて、PR を作るときの本文に書く。** マージのあとに `Closes` を足しても、Issue は閉じない。この PR で終わる Issue は `Closes #番号`（別のリポジトリなら `Closes owner/repo#番号`）、PR が何本もぶら下がる Issue は `Refs #番号`。集め方、Closes と Refs の分け方、書き方は [references/linking-issues.md](references/linking-issues.md)。
+2. **結ぶ Issue を決めて、PR を作るときの本文に書く。** マージのあとに `Closes` を足しても、Issue は閉じない。**Issue に対応する作業の PR は、必ずどれかの Issue を `Closes` で結び、Development 欄に紐づける**（Issue から PR を辿れるようにするため。対応する Issue の無い PR は、そのままでよい）。この PR で終わる Issue は `Closes #番号`（別のリポジトリなら `Closes owner/repo#番号`）。1 本の PR で終わらない Issue は、PR ごとの sub-issue に分けて、その sub-issue を `Closes` で結び、元の Issue は `Refs #番号` にする（`Refs` だけでは Development 欄に載らない）。集め方、Closes と Refs の分け方、書き方は [references/linking-issues.md](references/linking-issues.md)。
 3. 本文はファイルに書いて渡す（`--body "$BODY"` やシェルの heredoc で渡すと、HTML コメントや記号が崩れることがある）。
 
 ## 4. PR を作る・直す
@@ -32,7 +32,7 @@ team-tools の create-pr（ai-tools）から、どのリポジトリでも同じ
 1. `git push -u origin HEAD`
 2. PR が無ければ `gh pr create --base <base> --title "<タイトル>" --body-file <ファイル>`。作業が途中なら `--draft` を付ける。リポジトリの決まりが draft やラベルを決めていれば従う。
 3. PR があれば `gh api repos/<owner>/<repo>/pulls/<番号> -X PATCH -f title="<タイトル>" -F body=@<ファイル>` で直す（`gh pr edit` は、Projects (classic) の GraphQL のエラーで落ちることがある）。
-4. 作ったときも直したときも、本文で `Closes` した Issue を Development 欄に繋ぐ: `node "${CLAUDE_SKILL_DIR}/scripts/link-issues.mjs" --pr <PR の URL>`。出力と終了コードの読み方は [references/linking-issues.md](references/linking-issues.md) の 4.。
+4. 作ったときも直したときも、本文で `Closes` した Issue を Development 欄に繋ぎ、紐づいたかを確かめる: `node "${CLAUDE_SKILL_DIR}/scripts/link-issues.mjs" --pr <PR の URL> --expect <紐づくはずの Issue の URL>`。終了コードが 0 で、その Issue に `OK` か `LINKED` が出れば紐づいている。`NG` なら直して流し直す。出力と終了コードの読み方は [references/linking-issues.md](references/linking-issues.md) の 4.。
 5. `gh pr view <URL> --json mergeable` で base との衝突を読む。`CONFLICTING` なら、base を取り込んで解く（`git merge origin/<base>`）。force push はしない。
 
 ## 5. Issue を手で閉じない
@@ -42,6 +42,6 @@ PR で進めている Issue は、`gh issue close` でも画面でも閉じな�
 ## 6. 報告する
 
 - PR の URL（draft ならそう書く）と、作ったか直したか
-- `Closes` と `Refs` にした Issue と、`link-issues.mjs` の出力（`OK`・`LINKED`・`NG` の行）
+- `Closes` と `Refs` にした Issue と、`link-issues.mjs` の出力（`OK`・`LINKED`・`NG` の行）。Issue の無い PR なら、そう書く
 - 衝突の有無
 - マージはしない。積んだ PR なら、下の PR のマージのあとに base を既定のブランチに付け替えてからマージする、と添える
