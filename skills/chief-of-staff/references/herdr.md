@@ -21,7 +21,7 @@ herdr agent start user-input --kind claude --pane <新しいペイン> -- --dang
 herdr agent prompt user-input "$(cat "$REPORT_DIR/user-input.task.md")"
 ```
 
-新しいペインの ID は `.result.pane.pane_id`。高さは `--ratio` で変えられるが、値がどちらのペインの割合かは確かめていないので付けない。`--kind` と `--` のあとの引数は、下の「タスクを渡す」と同じ。指示（SKILL.md の 2.）の 2 か所は次のように埋める。
+新しいペインの ID は `.result.pane.pane_id`。高さは `--ratio` で変えられるが、値がどちらのペインの割合かは確かめていないので付けない。`--kind` と `--` のあとの引数は、下の「タスクを渡す」と同じ。指示の雛形（`assets/user-input-task.md`）の 2 か所は次のように埋める。
 
 - chief に送るコマンド: `herdr agent prompt chief "<ファイルのパス> を読んで。ユーザーからの入力です。"`。chief が許可や質問の画面で止まっていると `agent_blocked` で断られ、何も送られない。そのときはエラーをユーザーに見せ、送り直すかどうかはユーザーに任せる
 - chief のペインの末尾を読むコマンド: `herdr agent read chief --source recent-unwrapped --lines 60`

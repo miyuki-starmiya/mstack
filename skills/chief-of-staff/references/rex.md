@@ -19,7 +19,7 @@ chief のペインを下に分割し、高さの 2 割を user-input にする�
 user_input_block=$(rex split -b "$chief_block" --split=below --ratio 20 --label user-input --focus=false -c "$PWD" --json | jq -er '.block_ids[0]')
 ```
 
-指示（SKILL.md の 2.）を `$REPORT_DIR/user-input.task.md` に書き、staff と同じように `ccy` で起動する（下の「タスクを渡す」）。指示の 2 か所は次のように埋める。`<chief の block>` は `$chief_block` の値（`block:` で始まる ID）にする。
+指示（雛形は `assets/user-input-task.md`）を埋めて `$REPORT_DIR/user-input.task.md` に書き、staff と同じように `ccy` で起動する（下の「タスクを渡す」）。指示の 2 か所は次のように埋める。`<chief の block>` は `$chief_block` の値（`block:` で始まる ID）にする。
 
 - chief に送るコマンド: `rex send -b <chief の block> "<ファイルのパス> を読んで。ユーザーからの入力です。" && rex send-key -b <chief の block> enter`
 - chief のペインの末尾を読むコマンド: `rex capture -b <chief の block> --trim | tail -n 60`
