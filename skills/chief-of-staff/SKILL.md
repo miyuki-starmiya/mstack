@@ -66,8 +66,9 @@ chief のペインの下に、ユーザーが打つだけのペイン（ラベ�
 chief のタブの右の列に、[scripts/status-pane.mjs](scripts/status-pane.mjs) を動かすペイン（ラベル `status`）を置く。ユーザーが chief の報告を待たずに、いまの様子を見られるようにするため。staff ではないので、5 人の枠に数えない。
 
 - 出すもの: staff ごとの状態と担当のタスク（未読の question・done・pr があればその印）、順番待ちのタスク、PR スタック（状態と、積んだ PR の base）、ユーザタスク、worktree（未コミット・未 push の数、紐づく PR、マージ済みで何も残っていなければ「消してよい」）。差分そのものは出さない（差分は PR で見る）。
-- 元のデータは、chief が書く `REPORT_DIR/status.json`（形は [assets/status.json](assets/status.json)）。ペインはそれを数秒ごとに読み、PR の状態は gh で 1 分ごとに、worktree は `status.json` の `repos` を git で読む。chief の報告の表と同じ中身になるよう、表を作るときも `status.json` を元にする。
-- **chief は、自分の持っている状態が変わるたびに `status.json` を書き直す。** タスクを渡したとき、question・done・pr を受けたとき、PR スタックやユーザタスクを足したり外したりしたとき、staff を作ったり閉じたりしたとき。.tmp に書いてから mv する。作業のリポジトリを `repos` に足す（staff の done の worktree から分かる）。
+- 元のデータは、chief が書く `REPORT_DIR/status.json`（形は [assets/status.json](assets/status.json)）。ペインはそれと worktree（`status.json` の `repos` を git で）を 5 秒ごとに読む。PR の状態を gh で読むのは、`updated_at` が変わったとき（chief が報告するたびに変わる）と、PR や `repos` の顔ぶれが変わったときだけで、そのほかは 10 分ごと。GitHub の API の枠（1 時間 5000）は staff の gh と分け合うので、細かく読まない。見出しに gh で読んだ時刻を出す。chief の報告の表と同じ中身になるよう、表を作るときも `status.json` を元にする。
+- **chief は、ユーザーに報告するたびに、`updated_at` を今の時刻にして `status.json` を書き直す**（PR スタック、ユーザタスク、staff の状態）。報告の前に `pr-status.mjs` で読んだ PR の状態を反映する。ペインの gh の読み直しは、この `updated_at` の変化で起きる。
+- **報告のほかにも、自分の持っている状態が変わるたびに書き直す。** タスクを渡したとき、question・done・pr を受けたとき、PR スタックやユーザタスクを足したり外したりしたとき、staff を作ったり閉じたりしたとき。.tmp に書いてから mv する。作業のリポジトリを `repos` に足す（staff の done の worktree から分かる）。
 - ペインはキーを受け取らない。止めるときは Ctrl+C。lazygit は、このタブに常駐させない（ユーザーが要るときに自分のキーで開く）。
 
 ## 3. 依頼をタスクに分ける

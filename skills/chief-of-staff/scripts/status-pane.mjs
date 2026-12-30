@@ -1,8 +1,12 @@
 #!/usr/bin/env node
 // chief のタブの右の列に常に置く「状況のペイン」。数秒ごとに描き直す。Node の標準だけで動く（macOS、Linux、WSL）。
 // 使い方: REPORT_DIR=<REPORT_DIR> node status-pane.mjs
-//   STATUS_INTERVAL（秒、既定 5）: status.json と git を読み直す間隔
-//   STATUS_GH_INTERVAL（秒、既定 60）: gh で PR を読み直す間隔（GitHub の API を呼びすぎないため）
+//   STATUS_INTERVAL（秒、既定 5）: status.json と git（手元だけ）を読み直す間隔
+//   STATUS_GH_INTERVAL（秒、既定 600）: gh で PR を読み直す、ゆるい間隔
+// gh（GitHub の API）は、status.json の updated_at が変わったとき（chief が報告するたびに書き直す）と、
+// PR や repos の顔ぶれが変わったときに読む。そのほかは STATUS_GH_INTERVAL ごとだけ。
+// 1 回で PR ごとに 1〜2 回、worktree のブランチごとに 1 回 gh を呼ぶので、1 分ごとだと 1 時間に千回を超え、
+// staff の gh と同じ枠（1 時間 5000）を食うため。
 //
 // 出すもの（chief の報告の表と同じ中身。元のデータは chief が書く REPORT_DIR/status.json。形は assets/status.json）:
 //   staff ごとの状態と担当のタスク（REPORT_DIR に未読の question・done・pr があれば添える）、順番待ちのタスク
@@ -21,7 +25,8 @@ if (!reportDir) {
   process.exit(2);
 }
 const interval = Number(process.env.STATUS_INTERVAL || 5) * 1000;
-const ghInterval = Number(process.env.STATUS_GH_INTERVAL || 60) * 1000;
+const ghInterval = Number(process.env.STATUS_GH_INTERVAL || 600) * 1000;
+const ghRetry = 60_000; // 読めなかった PR を読み直すまで
 const statusFile = join(reportDir, "status.json");
 const home = homedir();
 const tilde = (p) => (p.startsWith(home) ? `~${p.slice(home.length)}` : p);
@@ -74,6 +79,7 @@ let worktrees = []; // readWorktrees の結果
 let branchPrs = new Map(); // slug#branch → PR
 let ghAt = null;
 let lastGh = 0;
+let ghKey = null; // gh を読んだときの updated_at と、PR・repos の顔ぶれ
 
 function readStatus() {
   if (!existsSync(statusFile)) {
@@ -87,7 +93,6 @@ function readStatus() {
     status = JSON.parse(readFileSync(statusFile, "utf8"));
     statusError = null;
     statusMtime = m;
-    lastGh = 0; // PR や repos が変わったかもしれないので、gh もすぐ読み直す
   } catch (e) {
     statusError = `status.json を読めない（${e.message}）。前に読めた中身を出している`;
   }
@@ -100,7 +105,7 @@ async function refreshGit() {
 
 async function refreshGh() {
   const urls = (status?.prs ?? []).map((p) => p.url);
-  // 読めなかった PR は、前に読めた結果を残し、10 秒後に読み直す（gh が一時的に失敗しても表が崩れないように）
+  // 読めなかった PR は、前に読めた結果を残し、1 分後に読み直す（gh が一時的に失敗しても表が崩れないように）
   const fresh = await Promise.all(urls.map(readPr));
   let failed = false;
   prs = new Map(
@@ -110,7 +115,7 @@ async function refreshGh() {
       return [i.url, prs.get(i.url) ?? i];
     }),
   );
-  if (failed) lastGh = Date.now() - ghInterval + 10_000;
+  if (failed) lastGh = Date.now() - ghInterval + ghRetry;
   const pairs = worktrees.flatMap((r) => (r.slug ? r.trees.filter((t) => t.branch && !t.main).map((t) => [r.slug, t.branch]) : []));
   const found = await Promise.all(pairs.map(([slug, b]) => prOfBranch(slug, b)));
   branchPrs = new Map(pairs.map(([slug, b], i) => [`${slug}#${b}`, found[i]]));
@@ -226,7 +231,9 @@ async function tick() {
   try {
     readStatus();
     await refreshGit();
-    if (Date.now() - lastGh >= ghInterval) {
+    const key = JSON.stringify([status?.updated_at ?? null, (status?.prs ?? []).map((p) => p.url), status?.repos ?? []]);
+    if (key !== ghKey || Date.now() - lastGh >= ghInterval) {
+      ghKey = key;
       lastGh = Date.now();
       draw();
       await refreshGh();
