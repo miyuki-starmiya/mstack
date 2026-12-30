@@ -178,7 +178,9 @@ function lines() {
     const repo = i?.repo ? i.repo.split("/")[1] : "";
     if (i && ["マージ済み", "閉じた"].includes(i.state)) continue;
     n++;
-    const state = !i ? dim("読み中") : userStates.has(i.state) ? act(i.state) : i.state;
+    // staff がこの PR に積む作業をしているあいだは、レビューに出さない（作業のあとにレビューのやり直しになるため）
+    const worker = (status.staff ?? []).find((s) => s.pr === p.url && ["作業中", "質問中"].includes(s.state));
+    const state = !i ? dim("読み中") : worker && i.pr?.state === "OPEN" ? `作業中（${worker.name}）` : userStates.has(i.state) ? act(i.state) : i.state;
     L.push(`  ${String(n).padStart(2)} ${num} ${state}  ${p.staff ?? ""}  ${dim(`${repo}  ${p.unit ?? ""}`)}`);
     if (i?.base) L.push(`       ${dim(`base: ${i.base}`)}`);
     if (i?.retarget) {
