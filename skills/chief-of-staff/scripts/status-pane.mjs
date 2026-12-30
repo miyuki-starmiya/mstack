@@ -12,7 +12,8 @@
 //   staff ごとの状態と担当のタスク（REPORT_DIR に未読の question・done・pr があれば添える）、順番待ちのタスク
 //   PR スタック（status.json の順。状態と base は gh で読む。マージ済み・閉じたものは表に出さず、外す印だけ出す）
 //   ユーザタスク（status.json のものと、付け替えが要る積んだ PR）
-//   worktree（status.json の repos の git worktree list。未コミット・未 push の数と、紐づく PR。マージ済みで何も残っていなければ「消してよい」）
+//   worktree（status.json の repos の git worktree list。未コミット・未 push の数と、紐づく PR。マージ済みで何も残っていなければ「消してよい」。
+//     開いた PR のブランチを 2 か所で持っている、push 先より遅れた古い写し、手元のブランチ名が PR のブランチ名と違う、も出す）
 // 差分そのものは出さない。キーは受け取らない（Ctrl+C で終わる）。
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { homedir } from "node:os";
@@ -67,7 +68,8 @@ function fit(line, cols) {
 
 // 色の決まり: 色を付けるのは、ユーザーが手を動かすものだけ（SKILL.md の「状況のペイン」）。
 //   黄（act）: ユーザーが見て決める・進める。レビュー待ち、承認済み（マージ待ち）、質問中、消してよい worktree
-//   赤（danger）: このままマージすると中身が失われる。付け替え要
+//   赤（danger）: このまま進めると中身が失われるか、取り違える。付け替え要、衝突あり（レビューもマージもできない）、
+//     同じ PR のブランチを 2 か所で持つ worktree、push 先より遅れた古い写し（どちらも push の拒否や取り違えのもと）
 //   水色に下線（linkStyle）: リンク（PR の番号、見に行く所の URL）。状態ではなく、クリックできる印
 //   色なし: ユーザタスクの節（節そのものがユーザーのすることなので、色で分ける要が無い）と、staff や chief の番のもの（作業中、待機、draft、変更を求められた、未コミット、未読の報告）。薄く（dim）するだけ
 // NO_COLOR が設定されていれば、色も太字・薄字も付けない（https://no-color.org/）
@@ -138,8 +140,9 @@ async function refreshGh() {
   const slugs = [...new Set(worktrees.map((r) => r.slug).filter(Boolean))];
   defaults = new Map(await Promise.all(slugs.map(async (slug) => [slug, await defaultBranch(slug)])));
   // 元の作業ツリーも、既定のブランチ以外にいれば、そのブランチの PR を読む（マージ済みなら main に戻してよいと出すため）
+  // PR は push 先のブランチの名前で探す（手元の名前が違っても、upstream があれば見つかる）
   const pairs = worktrees.flatMap((r) =>
-    r.slug ? r.trees.filter((t) => t.branch && (!t.main || t.branch !== defaults.get(r.slug))).map((t) => [r.slug, t.branch]) : [],
+    r.slug ? r.trees.filter((t) => t.remoteBranch && (!t.main || t.branch !== defaults.get(r.slug))).map((t) => [r.slug, t.remoteBranch]) : [],
   );
   const found = await Promise.all(pairs.map(([slug, b]) => prOfBranch(slug, b)));
   branchPrs = new Map(pairs.map(([slug, b], i) => [`${slug}#${b}`, found[i]]));
@@ -198,8 +201,19 @@ function lines() {
     n++;
     // staff がこの PR に積む作業をしているあいだは、レビューに出さない（作業のあとにレビューのやり直しになるため）
     const worker = (status.staff ?? []).find((s) => s.pr === p.url && ["作業中", "質問中"].includes(s.state));
-    const state = !i ? dim("読み中") : worker && i.pr?.state === "OPEN" ? `作業中（${worker.name}）` : userStates.has(i.state) ? act(i.state) : i.state;
+    // 衝突している PR は、レビュー待ちと出さない（ユーザーにレビューとマージを頼ませないため。staff が解く）
+    const state = !i
+      ? dim("読み中")
+      : worker && i.pr?.state === "OPEN"
+        ? `作業中（${worker.name}）`
+        : i.conflict
+          ? danger(`衝突あり（${i.pr.baseRefName}）`)
+          : userStates.has(i.state)
+            ? act(i.state)
+            : i.state;
     L.push(item(n, `${num}  ${state}  ${p.staff ?? ""}`));
+    if (i?.conflict && worker) L.push(sub(danger(`衝突あり: base の ${i.pr.baseRefName} と衝突`)));
+    if (i?.mergeUnknown) L.push(sub(dim("衝突: 判定中")));
     L.push(sub(dim([repo, p.unit].filter(Boolean).join("  "))));
     if (i?.base) L.push(sub(dim(`base: ${i.base}`)));
     if (i?.retarget) {
@@ -234,6 +248,22 @@ function lines() {
   L.push("", bold("■ worktree"));
   if (!worktrees.length) L.push(dim(status.repos?.length ? "  読み中" : "  status.json に repos が無い"));
   const stacked = new Set([...prs.values()].filter((i) => i.pr?.state === "OPEN" && i.base).map((i) => `${i.repo}#${i.base}`));
+  // worktree ごとに、どの開いた PR のブランチを持っているか。push 先の名前で合うか、HEAD が PR の先頭と同じなら持っているとみなす
+  // （upstream を付けずに git push origin <手元>:<PR のブランチ> で積むと、名前では分からないため）
+  const openPrs = [...prs.values()].filter((i) => i.pr?.state === "OPEN");
+  const holds = new Map(); // `${slug}#${PR のブランチ}` → その PR のブランチを持つ worktree
+  const claim = new Map(); // tree → { pr, renamed }
+  for (const r of worktrees) {
+    for (const t of r.trees) {
+      if (t.bare || t.missing) continue;
+      const byName = openPrs.find((i) => i.repo === r.slug && i.pr.headRefName === t.remoteBranch);
+      const bySha = byName ?? openPrs.find((i) => i.repo === r.slug && t.head && i.pr.headRefOid === t.head);
+      if (!bySha) continue;
+      claim.set(t, { pr: bySha, renamed: t.branch !== bySha.pr.headRefName });
+      const key = `${r.slug}#${bySha.pr.headRefName}`;
+      holds.set(key, [...(holds.get(key) ?? []), t]);
+    }
+  }
   for (const r of worktrees) {
     L.push(`  ${tilde(r.repoDir)}${r.stash ? `  stash ${r.stash}` : ""}`);
     for (const t of r.trees) {
@@ -244,7 +274,7 @@ function lines() {
       }
       const dirty = t.uncommitted || t.unpushed;
       const st = dirty ? `未コミット ${t.uncommitted}・未 push ${t.unpushed}` : "";
-      const pr = r.slug && t.branch ? branchPrs.get(`${r.slug}#${t.branch}`) : null;
+      const pr = r.slug && t.remoteBranch ? branchPrs.get(`${r.slug}#${t.remoteBranch}`) : null;
       let prText = pr ? `PR ${link(pr.url, `#${pr.number}`)} ${pr.state === "MERGED" ? "マージ済み" : pr.state === "CLOSED" ? "閉じた" : "open"}` : "";
       const def = defaults.get(r.slug);
       if (t.main) prText = [dim("元の作業ツリー"), t.branch !== def ? prText : ""].filter(Boolean).join("  ");
@@ -259,8 +289,18 @@ function lines() {
         else if (stacked.has(`${r.slug}#${t.branch}`)) verdict = dim("上に開いた PR あり（消さない）");
         else verdict = act("消してよい");
       }
-      // 結論（消してよい、残りがある）を先に置く。幅が足りないときに、切れるのはブランチの名前のほうにするため
-      L.push(`    ${[basename(t.path), verdict, st, prText, dim(t.branch ?? "(detached)")].filter(Boolean).join("  ")}`);
+      // 開いた PR のブランチの写しの気づき。同じブランチを 2 か所で持つと、古いほうから push して拒まれたり、古いほうを読んで取り違えたりする
+      const c = claim.get(t);
+      const warn = [];
+      if (c) {
+        const others = (holds.get(`${r.slug}#${c.pr.pr.headRefName}`) ?? []).filter((o) => o !== t);
+        if (others.length) warn.push(danger(`#${c.pr.pr.number} のブランチをほかでも持つ（${others.map((o) => basename(o.path)).join("、")}）`));
+        if (c.renamed) warn.push(`手元のブランチ名が PR と違う（PR は ${c.pr.pr.headRefName}）`);
+      }
+      if (!t.main && t.behind > 0 && !dirty) warn.push(danger(`push 先より ${t.behind} 遅れ（古い写し？使っていなければ消す）`));
+      if (!prText && c) prText = `PR ${link(c.pr.url, `#${c.pr.pr.number}`)} open`;
+      // 結論（消してよい、残りがある、気づき）を先に置く。幅が足りないときに、切れるのはブランチの名前のほうにするため
+      L.push(`    ${[basename(t.path), verdict, ...warn, st, prText, dim(t.branch ?? "(detached)")].filter(Boolean).join("  ")}`);
     }
   }
   return L;

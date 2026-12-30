@@ -53,11 +53,18 @@ export function stateLabel(pr) {
 
 // PR を 1 本読む。base が既定のブランチでなければ（積んだ PR）、base のブランチの PR がマージ済みかも調べる。
 // 下がマージされたあと、上の base を既定のブランチに付け替えずにマージすると、中身が既定のブランチに入らないため
+// 開いた PR は、base との衝突（mergeable）も読む。状態の言葉（レビュー待ちなど）は reviewDecision だけで決まり、
+// 衝突していてもレビュー待ちと出るので、ユーザーにレビューとマージを頼んでしまったことがあるため（literary-arts#157）
+// mergeable が UNKNOWN のときは、GitHub がまだ判定していない（読むと判定が始まる）。次に読むときに分かる
 export async function readPr(url) {
-  const pr = await json("gh", ["pr", "view", url, "--json", "number,title,state,isDraft,reviewDecision,baseRefName,headRefName"]);
+  const pr = await json("gh", ["pr", "view", url, "--json", "number,title,state,isDraft,reviewDecision,baseRefName,headRefName,headRefOid,mergeable"]);
   const repo = repoOfUrl(url);
-  const info = { url, repo, pr, state: stateLabel(pr), base: null, retarget: null };
+  const info = { url, repo, pr, state: stateLabel(pr), base: null, retarget: null, conflict: false, mergeUnknown: false };
   if (!pr || !repo) return info;
+  if (pr.state === "OPEN") {
+    info.conflict = pr.mergeable === "CONFLICTING";
+    info.mergeUnknown = pr.mergeable === "UNKNOWN";
+  }
   const main = await defaultBranch(repo);
   if (pr.baseRefName !== main) {
     info.base = pr.baseRefName;
@@ -77,9 +84,10 @@ export async function readWorktrees(repoDir) {
   let cur = null;
   for (const line of list.split("\n")) {
     if (line.startsWith("worktree ")) {
-      cur = { path: line.slice(9), branch: null, bare: false, detached: false };
+      cur = { path: line.slice(9), branch: null, head: null, bare: false, detached: false };
       trees.push(cur);
     } else if (cur && line.startsWith("branch refs/heads/")) cur.branch = line.slice(18);
+    else if (cur && line.startsWith("HEAD ")) cur.head = line.slice(5);
     else if (cur && line === "bare") cur.bare = true;
     else if (cur && line === "detached") cur.detached = true;
   }
@@ -93,6 +101,14 @@ export async function readWorktrees(repoDir) {
       // どのリモートにも無いコミットの数。upstream が消えたあと（マージしてブランチを消したあと）でも数えられる
       const ahead = await out("git", ["rev-list", "--count", "HEAD", "--not", "--remotes"], t.path);
       t.unpushed = ahead === null ? null : Number(ahead.trim());
+      // push 先のブランチ。upstream があればその名前、無ければ手元のブランチの名前とみなす（PR を探すのにも使う）
+      // 手元の名前と push 先の名前が違うと、同じ PR のブランチを別の名前で持つことになり、取り違えのもとになる
+      const up = t.branch ? await out("git", ["rev-parse", "--abbrev-ref", "--symbolic-full-name", "@{u}"], t.path) : null;
+      t.upstream = up ? up.trim() : null;
+      t.remoteBranch = t.upstream ? t.upstream.replace(/^[^/]+\//, "") : t.branch;
+      // push 先より遅れているコミットの数。fetch はしない（同じリポジトリのほかの worktree からの push は、手元の origin の参照も進めるので数えられる）
+      const behind = t.remoteBranch ? await out("git", ["rev-list", "--count", `HEAD..refs/remotes/origin/${t.remoteBranch}`], t.path) : null;
+      t.behind = behind === null ? null : Number(behind.trim());
     }),
   );
   const stash = await out("git", ["stash", "list"], repoDir);
