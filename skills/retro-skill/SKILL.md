@@ -64,6 +64,7 @@ description: スキルを使って作業したあとに、作業中に分かっ�
 
 ## 6. PR にする
 
+- PR の作り方と、作業の Issue の結び方（`Closes` か `Refs`）は、mstack の [create-pr](../create-pr/SKILL.md) に従う。スキルの改善の PR は、作業の Issue を閉じない（作業の PR が閉じる）ので、作業の Issue は `Refs` にする。
 - コミットはパスを指定する（`git commit -- <パス>`）。学び 1 つか、意味のまとまり 1 つで 1 コミットにする。
 - 新しい PR の本文は [assets/pr-body.md](assets/pr-body.md) の形で書く。既存の PR に積んだときは、本文の末尾に `## 追加: <どの作業で分かったか>` の節を足す（`gh pr edit <URL> --body-file <ファイル>`。落ちるときは `gh api -X PATCH repos/<owner>/<repo>/pulls/<n> -F body=@<ファイル>`）。
 - マージはしない。
