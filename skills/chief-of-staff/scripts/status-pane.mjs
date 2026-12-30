@@ -46,18 +46,18 @@ function charWidth(cp) {
     (cp >= 0x20000 && cp <= 0x3fffd);
   return wide ? 2 : 1;
 }
-// 色の列を除いて幅を数え、cols を超える分を … で切る
+// 色とリンクの列を除いて幅を数え、cols を超える分を … で切る（切るときは、開いたリンクを閉じる）
 function fit(line, cols) {
   let w = 0;
   let outStr = "";
-  for (const part of line.split(/(\x1b\[[0-9;]*m)/)) {
-    if (part.startsWith("\x1b[")) {
+  for (const part of line.split(/(\x1b\[[0-9;]*m|\x1b\]8;;[^\x1b]*\x1b\\)/)) {
+    if (part.startsWith("\x1b")) {
       outStr += part;
       continue;
     }
     for (const ch of part) {
       const cw = charWidth(ch.codePointAt(0));
-      if (w + cw > cols - 1) return `${outStr}…\x1b[0m`;
+      if (w + cw > cols - 1) return `${outStr}…\x1b]8;;\x1b\\\x1b[0m`;
       outStr += ch;
       w += cw;
     }
@@ -65,10 +65,21 @@ function fit(line, cols) {
   return outStr;
 }
 
-const bold = (s) => `\x1b[1m${s}\x1b[0m`;
-const dim = (s) => `\x1b[2m${s}\x1b[0m`;
-const warn = (s) => `\x1b[33m${s}\x1b[0m`;
-const ok = (s) => `\x1b[32m${s}\x1b[0m`;
+// 色の決まり: 色を付けるのは、ユーザーが手を動かすものだけ（SKILL.md の「状況のペイン」）。
+//   黄（act）: ユーザーが見て決める・進める。レビュー待ち、承認済み（マージ待ち）、質問中、ユーザタスク、消してよい worktree
+//   赤（danger）: このままマージすると中身が失われる。付け替え要
+//   色なし: staff や chief の番のもの（作業中、待機、draft、変更を求められた、未コミット、未読の報告）。薄く（dim）するだけ
+// NO_COLOR が設定されていれば、色も太字・薄字も付けない（https://no-color.org/）
+const plain = Boolean(process.env.NO_COLOR);
+const sgr = (code) => (s) => (plain ? s : `\x1b[${code}m${s}\x1b[0m`);
+const bold = sgr("1");
+const dim = sgr("2");
+const act = sgr("33");
+const danger = sgr("1;31");
+// PR の番号を、クリックで開けるリンク（OSC 8）にする。STATUS_PLAIN_LINKS が設定されていれば、URL をそのまま出す
+const plainLinks = Boolean(process.env.STATUS_PLAIN_LINKS);
+const link = (url, text) => (plainLinks ? `${text} ${url}` : `\x1b]8;;${url}\x1b\\${text}\x1b]8;;\x1b\\`);
+const userStates = new Set(["レビュー待ち", "承認済み"]);
 const time = (d) => d.toTimeString().slice(0, 8);
 
 let status = null;
@@ -141,7 +152,7 @@ function lines() {
   const L = [];
   const updated = status?.updated_at ? `status.json ${status.updated_at}` : "status.json まだ無し";
   L.push(`${bold("chief の状況")}  ${dim(`${time(new Date())} 描画 / ${updated} / gh ${ghAt ? time(ghAt) : "-"}`)}`);
-  if (statusError) L.push(warn(statusError));
+  if (statusError) L.push(statusError);
   if (!status) {
     L.push("", dim(`chief が ${tilde(statusFile)} を書くと、ここに出る`));
     return L;
@@ -150,8 +161,8 @@ function lines() {
   L.push("", bold(`■ staff（${(status.staff ?? []).length} 人）`));
   for (const s of status.staff ?? []) {
     const marks = unread(s.name);
-    const state = s.state === "作業中" ? s.state : s.state === "待機" ? dim(s.state) : warn(s.state ?? "?");
-    L.push(`  ${s.name.padEnd(8)} ${state}${marks.length ? ` ${warn(marks.join("・"))}` : ""}  ${s.task ?? ""}${s.tab ? dim(`  [${s.tab}]`) : ""}`);
+    const state = s.state === "質問中" ? act(s.state) : s.state === "待機" ? dim(s.state) : (s.state ?? "?");
+    L.push(`  ${s.name.padEnd(8)} ${state}${marks.length ? ` ${dim(marks.join("・"))}` : ""}  ${s.task ?? ""}${s.tab ? dim(`  [${s.tab}]`) : ""}`);
   }
   if (!(status.staff ?? []).length) L.push(dim("  なし"));
   for (const w of status.waiting ?? []) L.push(`  ${dim("待ち")}     ${w.task}${w.for ? dim(`（${w.for}）`) : ""}`);
@@ -163,14 +174,15 @@ function lines() {
   const retargets = [];
   for (const p of stack) {
     const i = prs.get(p.url);
-    const num = i?.pr?.number ? `#${i.pr.number}` : p.url;
+    const num = link(p.url, i?.pr?.number ? `#${i.pr.number}` : p.url);
     const repo = i?.repo ? i.repo.split("/")[1] : "";
     if (i && ["マージ済み", "閉じた"].includes(i.state)) continue;
     n++;
-    L.push(`  ${String(n).padStart(2)} ${num} ${i ? i.state : dim("読み中")}  ${p.staff ?? ""}  ${dim(`${repo}  ${p.unit ?? ""}`)}`);
+    const state = !i ? dim("読み中") : userStates.has(i.state) ? act(i.state) : i.state;
+    L.push(`  ${String(n).padStart(2)} ${num} ${state}  ${p.staff ?? ""}  ${dim(`${repo}  ${p.unit ?? ""}`)}`);
     if (i?.base) L.push(`       ${dim(`base: ${i.base}`)}`);
     if (i?.retarget) {
-      L.push(`       ${warn(`付け替え要: base の #${i.retarget.number} はマージ済み。base を ${i.retarget.to} にしてからマージ`)}`);
+      L.push(`       ${danger(`付け替え要: base の #${i.retarget.number} はマージ済み。base を ${i.retarget.to} にしてからマージ`)}`);
       retargets.push(`${num} の base を ${i.retarget.to} に付け替える（#${i.retarget.number} がマージ済み）`);
     }
   }
@@ -178,36 +190,36 @@ function lines() {
   const gone = stack.filter((p) => ["マージ済み", "閉じた"].includes(prs.get(p.url)?.state));
   for (const p of gone) {
     const i = prs.get(p.url);
-    L.push(`  ${ok(`${i.state}: #${i.pr.number}`)} ${dim("（chief が表から外す）")}`);
+    L.push(`  ${dim(`${i.state}:`)} ${link(p.url, `#${i.pr.number}`)} ${dim("（chief が表から外す）")}`);
   }
 
   const tasks = status.user_tasks ?? [];
   L.push("", bold(`■ ユーザタスク（${tasks.length + retargets.length}）`));
-  for (const t of tasks) L.push(`  - ${t.what}${t.staff || t.kind ? dim(`（${[t.staff, t.kind].filter(Boolean).join("・")}）`) : ""}`);
-  for (const r of retargets) L.push(`  - ${warn(r)}${dim("（積んだ PR の扱い）")}`);
+  for (const t of tasks) L.push(`  - ${act(t.what)}${t.staff || t.kind ? dim(`（${[t.staff, t.kind].filter(Boolean).join("・")}）`) : ""}`);
+  for (const r of retargets) L.push(`  - ${danger(r)}${dim("（積んだ PR の扱い）")}`);
   if (tasks.length + retargets.length === 0) L.push(dim("  なし"));
 
   L.push("", bold("■ worktree"));
   if (!worktrees.length) L.push(dim(status.repos?.length ? "  読み中" : "  status.json に repos が無い"));
   const stacked = new Set([...prs.values()].filter((i) => i.pr?.state === "OPEN" && i.base).map((i) => `${i.repo}#${i.base}`));
   for (const r of worktrees) {
-    L.push(`  ${tilde(r.repoDir)}${r.stash ? warn(`  stash ${r.stash}`) : ""}`);
+    L.push(`  ${tilde(r.repoDir)}${r.stash ? `  stash ${r.stash}` : ""}`);
     for (const t of r.trees) {
       if (t.bare) continue;
       if (t.missing) {
-        L.push(`    ${basename(t.path)}  ${warn("読めない（ディレクトリが無い？）")}`);
+        L.push(`    ${basename(t.path)}  読めない（ディレクトリが無い？）`);
         continue;
       }
       const dirty = t.uncommitted || t.unpushed;
-      const st = dirty ? warn(`未コミット ${t.uncommitted}・未 push ${t.unpushed}`) : "";
+      const st = dirty ? `未コミット ${t.uncommitted}・未 push ${t.unpushed}` : "";
       const pr = r.slug && t.branch ? branchPrs.get(`${r.slug}#${t.branch}`) : null;
-      let prText = pr ? `PR #${pr.number} ${pr.state === "MERGED" ? "マージ済み" : pr.state === "CLOSED" ? "閉じた" : "open"}` : "";
+      let prText = pr ? `PR ${link(pr.url, `#${pr.number}`)} ${pr.state === "MERGED" ? "マージ済み" : pr.state === "CLOSED" ? "閉じた" : "open"}` : "";
       if (t.main) prText = dim("元の作業ツリー");
       let verdict = "";
       if (!t.main && pr?.state === "MERGED") {
-        if (dirty) verdict = warn("マージ済みだが残りあり（確かめる）");
-        else if (stacked.has(`${r.slug}#${t.branch}`)) verdict = warn("上に開いた PR あり（消さない）");
-        else verdict = ok("消してよい");
+        if (dirty) verdict = "マージ済みだが残りあり（staff が確かめる）";
+        else if (stacked.has(`${r.slug}#${t.branch}`)) verdict = dim("上に開いた PR あり（消さない）");
+        else verdict = act("消してよい");
       }
       // 結論（消してよい、残りがある）を先に置く。幅が足りないときに、切れるのはブランチの名前のほうにするため
       L.push(`    ${[basename(t.path), verdict, st, prText, dim(t.branch ?? "(detached)")].filter(Boolean).join("  ")}`);
