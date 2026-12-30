@@ -17,16 +17,12 @@ herdr agent rename "$HERDR_PANE_ID" chief
 ```sh
 herdr pane split --current --direction down --cwd "$PWD" --no-focus
 herdr pane rename <新しいペイン> user-input
-herdr agent start user-input --kind claude --pane <新しいペイン> -- --dangerously-skip-permissions --model claude-opus-5-5
-herdr agent prompt user-input "$(cat "$REPORT_DIR/user-input.task.md")"
+herdr pane run <新しいペイン> "REPORT_DIR='$REPORT_DIR' CHIEF=chief bash '<スキルのディレクトリ>/scripts/user-input.sh'"
 ```
 
-新しいペインの ID は `.result.pane.pane_id`。高さは `--ratio` で変えられるが、値がどちらのペインの割合かは確かめていないので付けない。`--kind` と `--` のあとの引数は、下の「タスクを渡す」と同じ。指示の雛形（`assets/user-input-task.md`）の 2 か所は次のように埋める。
+新しいペインの ID は `.result.pane.pane_id`。高さは `--ratio` で変えられるが、値がどちらのペインの割合かは確かめていないので付けない。`<スキルのディレクトリ>` は、SKILL.md のあるディレクトリの絶対パス。中継は、送るときに `herdr agent prompt "$CHIEF" "<パス> を読んで。ユーザーからの入力です。"` を使う。chief が許可や質問の画面で止まっていると `agent_blocked` で断られ、何も送られない。中継はエラーを出し、送り直さない。
 
-- chief に送るコマンド: `herdr agent prompt chief "<ファイルのパス> を読んで。ユーザーからの入力です。"`。chief が許可や質問の画面で止まっていると `agent_blocked` で断られ、何も送られない。そのときはエラーをユーザーに見せ、送り直すかどうかはユーザーに任せる
-- chief のペインの末尾を読むコマンド: `herdr agent read chief --source recent-unwrapped --lines 60`
-
-`agent rename` が断られたら、`chief` の代わりに chief のペインの ID（`$HERDR_PANE_ID` の値）を宛先にする。agent のコマンドは、エージェントがいるペインの ID も宛先に取れる。
+`agent rename` が断られたら、`CHIEF` に chief のペインの ID（`$HERDR_PANE_ID` の値）を渡す。agent のコマンドは、エージェントがいるペインの ID も宛先に取れる。
 
 ## staff を置く
 
@@ -43,7 +39,7 @@ herdr pane rename <新しいペイン> staff-1
 herdr pane move <user-input のペイン> --tab "$HERDR_TAB_ID" --split down --target-pane "$HERDR_PANE_ID" --no-focus
 ```
 
-動いたあとのペインの ID は `.result.move_result.pane.pane_id`。エージェントの名前 `user-input` はペインに付いて移る。置き直すのは 1 人目のときだけでよい。
+動いたあとのペインの ID は `.result.move_result.pane.pane_id`。置き直すのは 1 人目のときだけでよい。
 
 chief のタブの 2 個目（1 個目の下）:
 
@@ -101,4 +97,4 @@ chief が作っていないペインとタブは閉じない。
 
 ## 確かめたこと
 
-user-input の節と、user-input の置き直し（`agent rename`、`pane split --direction down`、`pane move --tab --split --target-pane`）は、herdr 0.8.2 の `--help` で引数があることだけを確かめた（2026-12-30）。herdr の中で実際に動かしてはいない。とくに、同じタブの中で `pane move` が使えるかと、chief のように `agent start` で起動していないエージェントに `agent rename` で名前を付けられるかは、確かめていない。動かなければ、user-input は chief と staff-1 の下に広がったままにして、ユーザーに伝える。
+user-input の節と、user-input の置き直し（`agent rename`、`pane split --direction down`、`pane run`、`pane move --tab --split --target-pane`）は、herdr 0.8.2 の `--help` で引数があることだけを確かめた（2026-12-30）。herdr の中で実際に動かしてはいない。とくに、同じタブの中で `pane move` が使えるかと、chief のように `agent start` で起動していないエージェントに `agent rename` で名前を付けられるかは、確かめていない。動かなければ、user-input は chief と staff-1 の下に広がったままにして、ユーザーに伝える。

@@ -13,18 +13,15 @@ rex window rename "$chief_window" chief
 
 ## user-input を開く
 
-chief のペインを下に分割し、高さの 2 割を user-input にする。
+chief のペインを下に分割し、高さの 2 割を user-input にして、中継のスクリプトを動かす。`<スキルのディレクトリ>` は、SKILL.md のあるディレクトリの絶対パス（Claude Code なら `${CLAUDE_SKILL_DIR}`）。
 
 ```sh
 user_input_block=$(rex split -b "$chief_block" --split=below --ratio 20 --label user-input --focus=false -c "$PWD" --json | jq -er '.block_ids[0]')
+rex send -b "$user_input_block" "REPORT_DIR='$REPORT_DIR' CHIEF='$chief_block' bash '<スキルのディレクトリ>/scripts/user-input.sh'" &&
+  rex send-key -b "$user_input_block" enter
 ```
 
-指示（雛形は `assets/user-input-task.md`）を埋めて `$REPORT_DIR/user-input.task.md` に書き、staff と同じように `ccy` で起動する（下の「タスクを渡す」）。指示の 2 か所は次のように埋める。`<chief の block>` は `$chief_block` の値（`block:` で始まる ID）にする。
-
-- chief に送るコマンド: `rex send -b <chief の block> "<ファイルのパス> を読んで。ユーザーからの入力です。" && rex send-key -b <chief の block> enter`
-- chief のペインの末尾を読むコマンド: `rex capture -b <chief の block> --trim | tail -n 60`
-
-chief が作業中でも、`rex send` で送った文は chief の入力欄に入る（2026-12-30 に、このスキルを手で同じ形にして使ったときの動き）。
+中継は、送るときに `rex send -b "$CHIEF" "<パス> を読んで。ユーザーからの入力です。"` と `rex send-key -b "$CHIEF" enter` を使う。chief が作業中でも、送った文は chief の入力欄に入る（2026-12-30 に、手で同じ形にして使ったときの動き）。中継の動き（引用符や `$HOME` を含む入力、貼り付けた 3 行が 1 つの入力になる、空の入力は送らない）は、2026-12-30 に、シェルだけの block を chief の代わりにした試しのタブで確かめた。
 
 ## staff を置く
 
