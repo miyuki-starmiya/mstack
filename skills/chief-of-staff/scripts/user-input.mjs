@@ -11,11 +11,12 @@
 //   行の編集はシェル（readline の emacs の操作）と同じ:
 //     ← → / Ctrl+B Ctrl+F で 1 文字、Alt+← → / Ctrl+← → / Alt+B Alt+F で 1 語動く
 //     Ctrl+A / Home で行頭、Ctrl+E / End で行末（Cmd+← → も）
-//     Backspace / Ctrl+H で前の 1 文字、Delete / Ctrl+D で後ろの 1 文字を消す（Ctrl+D は、入力が空なら終える）
+//     Backspace / Ctrl+H で前の 1 文字、Delete / Ctrl+D で後ろの 1 文字を消す（消すものが無ければ何もしない）
 //     Ctrl+U で行頭まで、Ctrl+K で行末まで（行末なら改行を）、Ctrl+W で前の空白までを、Alt+Backspace で前の 1 語、Alt+D で後ろの 1 語を消す
 //     Ctrl+Y で、最後に消したものを戻す。Ctrl+L で画面を消して描き直す
 //     ↑ ↓ / Ctrl+P Ctrl+N は、改行を含む入力の中では行を動き、先頭の行で ↑、最後の行で ↓ を押すと、前に送った入力の履歴をたどる
-//   Ctrl+C は、入力があれば消し、無ければ終える
+//   終えるのは、入力が空のときの Ctrl+D だけ。Ctrl+C は入力を消すだけで、空なら終え方を出す（打ち間違いで中継が消えないため）
+//   キーの処理で思わぬエラーが出ても、終えずに 1 行出して続ける
 //   日本語などの全角の文字は 2 桁、結合文字と絵文字の合成は 1 文字として数える（Intl.Segmenter）
 //
 // 拡張キーの列（modifyOtherKeys の ESC [27;<修飾>;<キー>~、CSI u の ESC [<キー>;<修飾>u、xterm の ESC [1;<修飾>D など）と、
@@ -27,17 +28,10 @@ import { spawnSync } from "node:child_process";
 import { existsSync, renameSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { StringDecoder } from "node:string_decoder";
+import { pathToFileURL } from "node:url";
 
 const reportDir = process.env.REPORT_DIR;
 const chief = process.env.CHIEF;
-if (!reportDir || !chief) {
-  console.error("REPORT_DIR と CHIEF（chief の宛先）を指定する");
-  process.exit(2);
-}
-if (!process.stdin.isTTY) {
-  console.error("端末の中で動かす");
-  process.exit(2);
-}
 
 function send(text) {
   const run = (cmd, args) => spawnSync(cmd, args, { stdio: ["ignore", "ignore", "pipe"], encoding: "utf8" });
@@ -179,6 +173,10 @@ function insert(text) {
 }
 
 function remove(from, to, keep = true) {
+  // 行頭の Backspace（from が -1）や行末の Delete（to が長さ + 1）は、範囲の外を消さない。
+  // 外のまま splice すると、末尾の文字が消えたり、カーソルが -1 になって描き直しで落ちたりするため
+  from = Math.max(0, from);
+  to = Math.min(buf.length, to);
   if (from >= to) return;
   if (keep) killed = buf.slice(from, to).join("");
   buf.splice(from, to - from);
@@ -255,6 +253,15 @@ function submit() {
   render();
 }
 
+// 入力の上に 1 行の知らせを出し、入力を描き直す
+function note(text) {
+  cur = buf.length;
+  render();
+  process.stdout.write(`\r\n${text}\r\n`);
+  cursorRow = 0;
+  render();
+}
+
 function quit() {
   cur = buf.length;
   render();
@@ -292,10 +299,12 @@ function control(c) {
       process.stdout.write("\x1b[H\x1b[2J");
       cursorRow = 0;
       return render();
-    case "\x03": // Ctrl+C
-      if (buf.length === 0) return quit();
-      setBuffer("");
-      return render();
+    case "\x03": // Ctrl+C。入力を消すだけで、終えない
+      if (buf.length > 0) {
+        setBuffer("");
+        return render();
+      }
+      return note("終えるときは Ctrl+D（Ctrl+C は入力を消すだけ）");
     default:
   }
 }
@@ -428,12 +437,43 @@ function handle(data) {
   flush();
 }
 
-const decoder = new StringDecoder("utf8");
-process.stdin.setRawMode(true);
-process.stdin.resume();
-process.stdin.on("data", (b) => handle(decoder.write(b)));
-process.stdout.on("resize", render);
-process.on("exit", () => process.stdout.write("\x1b[?2004l"));
-process.stdout.write("\x1b[?2004h");
-console.log("chief への入力をどうぞ（Enter で送る。Shift+Enter、Alt+Enter、Ctrl+J で改行。← → や Ctrl+A・E・U・K・W など、シェルと同じ操作で直せる。終えるときは Ctrl+D）");
-render();
+// テスト（user-input.test.mjs）から、キーの処理と入力の中身を使う
+export { handle };
+export const editor = () => ({ text: buf.join(""), cur });
+export function resetEditor() {
+  setBuffer("");
+  killed = "";
+  cursorRow = 0;
+}
+
+// キーを処理する。思わぬエラーが出ても中継を終えない（入力を失い、chief に届かなくなるため）。入力は残して続ける
+export function onKeys(data) {
+  try {
+    handle(data);
+  } catch (e) {
+    cur = Math.max(0, Math.min(buf.length, cur));
+    note(`キーを処理できませんでした（${e.message}）。入力はそのまま`);
+  }
+}
+
+if (import.meta.url === pathToFileURL(process.argv[1]).href) main();
+
+function main() {
+  if (!reportDir || !chief) {
+    console.error("REPORT_DIR と CHIEF（chief の宛先）を指定する");
+    process.exit(2);
+  }
+  if (!process.stdin.isTTY) {
+    console.error("端末の中で動かす");
+    process.exit(2);
+  }
+  const decoder = new StringDecoder("utf8");
+  process.stdin.setRawMode(true);
+  process.stdin.resume();
+  process.stdin.on("data", (b) => onKeys(decoder.write(b)));
+  process.stdout.on("resize", render);
+  process.on("exit", () => process.stdout.write("\x1b[?2004l"));
+  process.stdout.write("\x1b[?2004h");
+  console.log("chief への入力をどうぞ（Enter で送る。Shift+Enter、Alt+Enter、Ctrl+J で改行。← → や Ctrl+A・E・U・K・W など、シェルと同じ操作で直せる。終えるときは Ctrl+D）");
+  render();
+}
