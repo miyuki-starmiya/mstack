@@ -62,6 +62,7 @@ disable-model-invocation: true
 chief のペインの下に、ユーザーが打つだけのペイン（ラベル `user-input`）を置く。chief が長い作業の報告を読んでいる間も、ユーザーが待たずに打てるようにするため。staff ではないので、番号を付けず、5 人の枠にも数えない。
 
 - **エージェントではなく、Node の中継（[scripts/user-input.mjs](scripts/user-input.mjs)）を動かす。** Node だけで動き、ビルドも依存も要らない（macOS、Linux、WSL）。 入力を一字も変えずに `REPORT_DIR/user-input.<日時>.msg.md` に書き（.tmp に書いてから mv する）、そのパスを chief のペインに 1 回だけ送る。LLM を使わないので、入力ごとにトークンがかからず、言い換えも起きない。
+- **中継を終えるのは、入力が空のときの Ctrl+C と Ctrl+D だけ。** 入力があれば、Ctrl+C は入力を消す。Backspace などの編集のキーでは終えず、キーの処理で思わぬエラーが出ても 1 行出して続ける。打ち間違いで中継が消えると、ユーザーの入力が chief に届かなくなるため。起動し直す手順は参照の「user-input を起動し直す」。
 - chief のペインを下に分割して置き（高さは 2 割ほど）、`REPORT_DIR` と `CHIEF`（chief の宛先）を付けて中継を起動する。コマンドは参照（rex.md、herdr.md）の「user-input を開く」にある。
 - 状況のペインを chief の右に置いたら、user-input を chief の下に置き直す（参照の「状況のペインを開く」）。chief のペインを右に分割すると、user-input が chief と状況のペインの両方の下に広がるため。
 - ユーザーへは「Enter で送る。Shift+Enter、Alt（Option）+Enter、Ctrl+J で改行する。貼り付けた複数行は 1 つの入力になる。← → や Ctrl+A・E・U・K・W など、シェルと同じ操作で直せる。↑ ↓ は、入力の中の行を動き、端の行では前に送った入力をたどる。chief の返事は chief のペインに出る」と伝える。Shift+Enter を Enter と区別して送らない端末もあるので、そのときは Ctrl+J を使う。

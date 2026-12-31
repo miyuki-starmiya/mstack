@@ -23,6 +23,19 @@ rex send -b "$user_input_block" "REPORT_DIR='$REPORT_DIR' CHIEF='$chief_block' n
 
 中継は、送るときに `rex send -b "$CHIEF" "<パス> を読んで。ユーザーからの入力です。"` と `rex send-key -b "$CHIEF" enter` を使う。chief が作業中でも、送った文は chief の入力欄に入る。Rex の端末は、何も設定しなくても Shift+Enter を `ESC [27;2;13~`（modifyOtherKeys の形）、Alt+Enter を `ESC CR`、Ctrl+J を LF で送る。`rex send` で送った複数行は、貼り付けの印（bracketed paste）なしで届く。中継はどれも読む。1 行、Shift+Enter・Alt+Enter・Ctrl+J の改行、貼り付けた複数行、印の付いた貼り付け、引用符・`$HOME`・バッククォート・バックスラッシュ、日本語は、一字も変わらずに届き、パスは 1 回ずつ届く。空の入力は送らない。行の編集のキー: Rex は ← → ↑ ↓ を `ESC [D` などで、Home と End を `ESC [H` と `ESC [F` で、Delete を `ESC [3~` で送る。Alt+← → は `ESC [1;3D`、Ctrl+← → は `ESC [1;5D`、Cmd+← → は `ESC [1;9D` の形で、Alt+B・F・D は `ESC b` などで、Ctrl の付いた文字は制御の文字（Ctrl+A なら 0x01）で送る。
 
+## user-input を起動し直す
+
+ペインは閉じずに、中継だけを入れ替える（スクリプトの新しい版を使うときなど）。Ctrl+C を 2 回送る（1 回目で入力を消し、空になった 2 回目で終える）。そのあと、開くときと同じコマンドを送る。
+
+```sh
+rex send-key -b "$user_input_block" ctrl+c && sleep 0.3 &&
+  rex send-key -b "$user_input_block" ctrl+c && sleep 1 &&
+  rex send -b "$user_input_block" "clear; REPORT_DIR='$REPORT_DIR' CHIEF='$chief_block' node '<スキルのディレクトリ>/scripts/user-input.mjs'" &&
+  rex send-key -b "$user_input_block" enter
+```
+
+ユーザーが打ちかけの入力は、Ctrl+C で消える。起動し直す前に、打ちかけが無いかをユーザーに確かめる。
+
 ## 状況のペインを開く
 
 user-input を開いたあと、chief のペインを右に分割して状況のペインを置き、user-input を chief の下に置き直す。
