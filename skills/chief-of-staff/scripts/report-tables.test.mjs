@@ -77,6 +77,11 @@ test("renderReport: 作業中の PR に関わるユーザタスクは出さず�
   };
   const { text } = renderReport(status, new Map([info(A, "レビュー待ち")]));
   assert.doesNotMatch(text, /KK-1/);
+  // --pr が無くても、見に行く所が作業中の PR なら出さない。質問は出す
+  const bySource = { ...status, user_tasks: [{ id: "KK-3", what: "r", source: [`${A}/files`], staff: "staff-1", kind: "PR のレビュー・マージ" }, { id: "KK-4", what: "q", source: [A], staff: "staff-1", kind: "質問" }] };
+  const t2 = renderReport(bySource, new Map([info(A, "レビュー待ち")])).text;
+  assert.doesNotMatch(t2, /KK-3/);
+  assert.match(t2, /KK-4/);
   assert.match(text, /\| KK-2 \| 案 A「x」か案 B「y」か \| \[app#5\]\(https:\/\/github.com\/o\/app\/issues\/5\)<br>`~\/r\/setting.md` の「採用した版」<br>`node '\/t\/a.mjs'` \| staff-1 \| 判断事項 \|/);
 });
 

@@ -19,6 +19,7 @@ import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { homedir } from "node:os";
 import { basename, join } from "node:path";
 import { fit, staffWhere } from "./format.mjs";
+import { busyWith, workerOf } from "./rules.mjs";
 import { defaultBranch, prOfBranch, readPr, readWorktrees } from "./github.mjs";
 
 const reportDir = process.env.REPORT_DIR;
@@ -176,7 +177,7 @@ function lines() {
     if (i && ["マージ済み", "閉じた"].includes(i.state)) continue;
     n++;
     // staff がこの PR に積む作業をしているあいだは、レビューに出さない（作業のあとにレビューのやり直しになるため）
-    const worker = (status.staff ?? []).find((s) => s.pr === p.url && ["作業中", "質問中"].includes(s.state));
+    const worker = workerOf(status, p.url);
     // 衝突している PR は、レビュー待ちと出さない（ユーザーにレビューとマージを頼ませないため。staff が解く）
     const state = !i
       ? dim("読み中")
@@ -211,11 +212,8 @@ function lines() {
   let k = 0; // 番号を付ける（PR スタックと同じく右寄せ）
   // staff が作業中か質問中の PR に関わるユーザタスク（見に行く所がその PR）は、まだユーザーのすることではない。
   // chief が載せてしまっても、ユーザーが書きかけの PR をレビューやマージしないよう、薄字にして待つと出す（その staff の question は除く）
-  const working = (status.staff ?? []).filter((s) => s.pr && ["作業中", "質問中"].includes(s.state));
-  const prOf = (u) => /^https:\/\/github\.com\/[^/]+\/[^/]+\/pull\/\d+/.exec(u ?? "")?.[0];
   for (const t of tasks) {
-    const src0 = [t.source ?? []].flat().filter(Boolean);
-    const busy = t.kind !== "質問" && working.find((w) => src0.some((x) => prOf(x) === prOf(w.pr)));
+    const busy = busyWith(status, t);
     if (busy) {
       L.push(item(++k, dim(`${t.what}（${busy.name} が作業中。done のあとに載せる）`)));
       continue;

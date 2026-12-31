@@ -14,9 +14,9 @@ import { existsSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { readPr } from "./github.mjs";
+import { busyWith, workerOf } from "./rules.mjs";
 
 export const KINDS = ["質問", "判断事項", "PR のレビュー・マージ", "許可の画面", "コミット待ちの変更", "積んだ PR の扱い", "実行してほしいスクリプト"];
-const WORKING = new Set(["作業中", "質問中"]);
 
 // 次の印。いまある印のうち、いちばん後の 2 文字（AA → BB → … → ZZ → AAA）の次に、-1 から振る
 export function nextIds(tasks, count) {
@@ -68,7 +68,7 @@ export function renderReport(status, infos, { last = {}, full = false } = {}) {
   const repos = new Set(prs.map((p) => repoName(p.url)));
   const withRepo = repos.size > 1;
   const prLink = (url) => `[${withRepo ? repoName(url) : ""}#${numberOf(url)}](${url})`;
-  const working = (url) => staff.find((s) => s.pr === url && WORKING.has(s.state));
+  const working = (url) => workerOf(status, url);
 
   const notices = [];
   const kept = [];
@@ -92,8 +92,8 @@ export function renderReport(status, infos, { last = {}, full = false } = {}) {
     return `| ${k + 1} | ${prLink(p.url)} | ${p.staff ?? "—"} | ${p.unit ?? ""} | ${state} |`;
   });
 
-  // ユーザタスク: status.json のものと、付け替えが要る積んだ PR。担当の staff が作業中の PR に関わるものは出さない
-  const tasks = (status.user_tasks ?? []).filter((t) => !(t.pr && working(t.pr)));
+  // ユーザタスク: status.json のものと、付け替えが要る積んだ PR。担当の staff が作業中の PR に関わるもの（rules.mjs の busyWith。質問は除く）は出さない
+  const tasks = (status.user_tasks ?? []).filter((t) => !busyWith(status, t));
   for (const p of kept) {
     const i = infos.get(p.url);
     if (!i?.retarget || working(p.url)) continue;
