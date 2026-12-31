@@ -121,7 +121,16 @@ function readStatus() {
 
 async function refreshGit() {
   const repos = status?.repos ?? [];
-  worktrees = (await Promise.all(repos.map(readWorktrees))).filter(Boolean);
+  // repos に同じリポジトリの worktree が重なって入っても、リポジトリを 1 回だけ出す。git worktree list の先頭（元の作業ツリー）は、
+  // どの worktree で読んでも同じなので、それで重ねる。重ねないと、同じ worktree を「ほか」と数え、「ほかでも持つ」を誤って出す
+  const seen = new Set();
+  worktrees = (await Promise.all(repos.map(readWorktrees))).filter((r) => {
+    const key = r?.trees[0]?.path ?? r?.repoDir;
+    if (!r || seen.has(key)) return false;
+    seen.add(key);
+    r.repoDir = key; // 見出しは、worktree のパスが入っていても元の作業ツリーで出す
+    return true;
+  });
 }
 
 async function refreshGh() {
