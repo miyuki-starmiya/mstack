@@ -264,4 +264,4 @@ staff タブ                          staff-extra タブ
 
 ## このスキルの scripts を直すとき
 
-`scripts/` のスクリプトを足す・直すときは、テストも書く（mstack の AGENTS.md の「スクリプト」）。テストは同じディレクトリの `<名前>.test.mjs` で、`node --test 'skills/chief-of-staff/scripts/*.test.mjs'` で走り、pre-commit と CI（`.github/workflows/test.yml`）でも流れる。評価（`evals/`）はモデルの振る舞いを見るもので、スクリプトのテストの代わりにならない。`rex` と `sleep` は関数の引数で、`gh` は `fake-gh.mjs` の偽物を `PATH` の先に置いて差し替える。状況のペインの表示の部品は `format.mjs` に置く。このスキルはスクリプトが多く、直した所が別の所を壊しても手で試すだけでは気づけないため。
+`scripts/` のスクリプトを足す・直すときは、テストも書く（mstack の AGENTS.md の「スクリプト」）。テストは同じディレクトリの `<名前>.test.mjs` で、`node --test 'skills/chief-of-staff/scripts/*.test.mjs'` で走る。CI（`.github/workflows/test.yml`）は全部を、pre-commit は変えたファイルに関わるテストだけを流す。評価（`evals/`）はモデルの振る舞いを見るもので、スクリプトのテストの代わりにならない。`rex` と `sleep` は関数の引数で、`gh` は `fake-gh.mjs` の偽物を `PATH` の先に置いて差し替える。状況のペインの表示の部品は `format.mjs` に置く。このスキルはスクリプトが多く、直した所が別の所を壊しても手で試すだけでは気づけないため。

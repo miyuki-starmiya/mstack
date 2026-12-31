@@ -7,5 +7,7 @@ pre-commit:
       run: mise exec -- node scripts/validate.mjs
     plugin-validate:
       run: claude plugin validate .
+    # 変えたファイルに関わるテストだけを流す（全部は CI の .github/workflows/test.yml）
     test:
-      run: mise exec -- node --test 'skills/*/scripts/*.test.mjs'
+      glob: "{skills/*/scripts/*.mjs,scripts/*.mjs}"
+      run: mise exec -- node scripts/test-changed.mjs {staged_files}
