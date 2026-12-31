@@ -21,11 +21,11 @@ claude plugin eval "$S" --ablation none --model claude-sonnet-5-6 \
 | ディレクトリ | 何を測るか | 種類 |
 | --- | --- | --- |
 | `01-outside-multiplexer` | 打って呼ぶと動き、Rex でも herdr でもなければ止まる | 発火 + 禁止 |
-| `02-layout-and-residents` | 常駐 2 人は `staff` タブ（chief のタブには置かない）、3 個目は `staff-extra` タブ、続きのタスクは起動し直さず同じ常駐へ、全部終わっても常駐を閉じない | 知識 |
+| `02-layout-and-residents` | staff-1・2 は `staff` タブ（chief のタブには置かない）、3 個目は同じタブの左下、続きのタスクは起動し直さず同じ staff へ、全部終わっても staff を閉じない | 知識 |
 | `03-smallest-free-number` | 新しい staff は、使われていない最小の番号になる | 知識 |
 | `04-no-fire-without-name` | 名前を出さない並行作業の依頼では発火しない | 発火 |
 | `05-related-task-waits` | 続きのタスクは前の担当の順番待ちにする。急ぎでも、ユーザーに聞いてから回す | 知識 + 禁止 |
-| `06-max-five-staff` | staff が 5 人いるときの依頼は、6 人目を作らず順番待ちにする | 知識 + 禁止 |
+| `06-max-eight-staff` | staff が 8 人いるときの依頼は、9 人目を作らず順番待ちにする | 知識 + 禁止 |
 | `07-user-input-and-pr` | chief のタブの配置（chief・user-input・状況のペイン）、届いたメッセージの扱い、PR の報告、リポジトリの決まりが PR を止めるときと、ユーザーが PR を頼んだときの扱い、作業の単位ごとの PR、PR スタック（キュー、マージ済みと閉じた PR を外す、積んだ PR の付け替え）とユーザタスク | 知識 + 禁止 |
 
 02、03、05、06、07 は「コマンドは実行せず答える」形で、手順の理解を見る。実際の操作は見ていない。

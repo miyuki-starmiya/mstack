@@ -1,18 +1,20 @@
 {
   "updated_at": "<HH:MM:SS>",
   "staff": [
-    { "name": "staff-1", "tab": "staff", "state": "作業中", "task": "<タスクの中身を 1 行で>", "pr": "<いまのタスクで積む PR の URL。新しい PR か、PR に積まないなら null>" },
-    { "name": "staff-2", "tab": "staff", "state": "待機", "task": "", "pr": null },
-    { "name": "staff-3", "tab": "staff-extra", "state": "質問中", "task": "<タスクの中身を 1 行で>", "pr": null }
+    { "name": "staff-1", "tab": "staff", "agent": "ccy", "model": "claude-opus-5-5", "effort": "既定", "state": "作業中", "task": "<タスクの中身を 1 行で>", "pr": "<いまのタスクで積む PR の URL。新しい PR か、PR に積まないなら null>" },
+    { "name": "staff-2", "tab": "staff", "agent": "agy", "model": "Gemini Neon", "effort": "high", "state": "待機", "task": "", "pr": null },
+    { "name": "staff-5", "tab": "staff-extra", "agent": "ccy", "model": "claude-opus-5-5", "effort": "既定", "state": "質問中", "task": "<タスクの中身を 1 行で>", "pr": null }
   ],
   "waiting": [{ "task": "<順番待ちのタスク>", "for": "staff-1 の後" }],
   "prs": [{ "url": "<PR の URL>", "staff": "staff-1", "unit": "<何をまとめたか>" }],
   "user_tasks": [
     {
+      "id": "<add が付けた印。例: QQ-1>",
       "what": "<判断の中身の要約。案があるなら案そのもの（例: 案 A「…」か案 B「…」か）>",
       "source": ["<見に行く所: PR のファイルや Issue の URL>", "<リポジトリのファイルのパス#節の名前>"],
       "staff": "staff-3",
-      "kind": "質問"
+      "kind": "質問",
+      "pr": "<関わる PR の URL。無ければ書かない>"
     }
   ],
   "repos": ["<作業のリポジトリの元の作業ツリーの絶対パス。worktree のパスは足さない>"]

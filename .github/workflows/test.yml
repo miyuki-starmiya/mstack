@@ -1,0 +1,36 @@
+# スキルのスクリプト（skills/*/scripts/*.mjs）とリポジトリの道具（scripts/*.mjs）のテストを、PR と main への push ごとに全部流す。
+# pre-commit（lefthook.yml）は、変えたファイルに関わるテストだけを流す。
+# 評価（evals。モデルの振る舞い）とは別の、ふつうの JS のテスト。rex と gh は、テストの中で偽物に差し替えるので呼ばない。
+name: test
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  scripts:
+    runs-on: ubuntu-latest
+    steps:
+      # このリポジトリは SHA-256 のオブジェクト形式で、actions/checkout はその commit を取れない（couldn't find remote ref）ので、git で取る
+      - name: checkout
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          git init -q --object-format=sha256 .
+          git remote add origin "https://github.com/${{ github.repository }}.git"
+          auth=$(printf 'x-access-token:%s' "$TOKEN" | base64 -w0)
+          git -c http.extraheader="AUTHORIZATION: basic $auth" fetch -q --depth=1 origin "${{ github.ref }}"
+          git checkout -q FETCH_HEAD
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+      - name: node --check
+        run: for f in skills/*/scripts/*.mjs scripts/*.mjs; do node --check "$f"; done
+      - name: validate
+        run: node scripts/validate.mjs
+      - name: node --test
+        run: node --test 'skills/*/scripts/*.test.mjs' 'scripts/*.test.mjs'

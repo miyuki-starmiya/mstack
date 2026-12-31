@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // link-issues.mjs の、本文から閉じるキーワードを拾う所のテスト（gh は呼ばない）。
-//   node --test skills/create-pr/scripts/
+//   node --test 'skills/create-pr/scripts/*.test.mjs'
 import assert from "node:assert/strict";
 import test from "node:test";
 import { closingRefs, normalizeRef, refsOnly } from "./link-issues.mjs";

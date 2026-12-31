@@ -1,9 +1,19 @@
 # Refer for explanation to following link:
 # https://lefthook.dev/configuration/
 
+# pre-commit は、staged の差分のファイルに関わる検査だけを流す（knowledge-management と同じ形）。全体は CI（.github/workflows/test.yml）が見る。
+# glob の * は / もまたぐので、skills/* は skills の下のどのファイルにも当たる
 pre-commit:
   commands:
+    # manifests と SKILL.md の決まり（scripts/validate.mjs）。manifests と全スキルを見比べるので、関わるファイルが staged なときに丸ごと流す
     validate:
+      glob: "{.claude-plugin/*,.cursor-plugin/*,skills/*/SKILL.md,scripts/validate.mjs,scripts/lint-skill.mjs}"
       run: mise exec -- node scripts/validate.mjs
+    # プラグインの形（claude CLI）。CI には claude CLI が無いので、ここだけで見る
     plugin-validate:
+      glob: "{.claude-plugin/*,skills/*}"
       run: claude plugin validate .
+    # 変えたスクリプトと、それを import するスクリプトのテストだけ（scripts/test-changed.mjs）
+    test:
+      glob: "{skills/*/scripts/*.mjs,scripts/*.mjs}"
+      run: mise exec -- node scripts/test-changed.mjs {staged_files}

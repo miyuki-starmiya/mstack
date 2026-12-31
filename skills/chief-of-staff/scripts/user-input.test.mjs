@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // user-input.mjs のキーの処理のテスト（端末も rex も要らない）。
-//   node --test skills/chief-of-staff/scripts/
+//   node --test 'skills/chief-of-staff/scripts/*.test.mjs'
 import assert from "node:assert/strict";
 import { beforeEach, test } from "node:test";
 import { editor, onKeys, resetEditor } from "./user-input.mjs";
@@ -64,4 +64,24 @@ test("Ctrl+D は、入力があれば後ろの 1 文字を消し、空なら終�
   resetEditor();
   keys("\x04");
   assert.equal(exited, 0);
+});
+
+test("Esc のあとの Ctrl+C でも、入力を消し、空なら終える", () => {
+  // 同じ chunk に来たとき
+  assert.deepEqual(keys("あいう", "\x1b\x03"), { text: "", cur: 0 });
+  assert.equal(exited, null);
+  keys("\x1b\x03");
+  assert.equal(exited, 0);
+});
+
+test("単独の Esc を持ち越したあとに来た Ctrl+C でも、入力を消し、空なら終える", () => {
+  keys("あいう", "\x1b", "\x03");
+  assert.deepEqual(editor(), { text: "", cur: 0 });
+  assert.equal(exited, null);
+  keys("\x03");
+  assert.equal(exited, 0);
+});
+
+test("Alt+Enter と Alt+Backspace は今までどおり組む", () => {
+  assert.deepEqual(keys("ab", "\x1b\r", "cd efg", "\x1b\x7f"), { text: "ab\ncd ", cur: 6 });
 });

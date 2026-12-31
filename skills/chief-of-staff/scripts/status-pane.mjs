@@ -18,6 +18,8 @@
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { homedir } from "node:os";
 import { basename, join } from "node:path";
+import { fit, staffAgent } from "./format.mjs";
+import { busyWith, workerOf } from "./rules.mjs";
 import { defaultBranch, prOfBranch, readPr, readWorktrees } from "./github.mjs";
 
 const reportDir = process.env.REPORT_DIR;
@@ -31,40 +33,6 @@ const ghRetry = 60_000; // 読めなかった PR を読み直すまで
 const statusFile = join(reportDir, "status.json");
 const home = homedir();
 const tilde = (p) => (p.startsWith(home) ? `~${p.slice(home.length)}` : p);
-
-// 表示の幅。全角は 2 桁
-function charWidth(cp) {
-  if (cp < 0x20) return 0;
-  const wide =
-    (cp >= 0x1100 && cp <= 0x115f) ||
-    (cp >= 0x2e80 && cp <= 0xa4cf) ||
-    (cp >= 0xac00 && cp <= 0xd7a3) ||
-    (cp >= 0xf900 && cp <= 0xfaff) ||
-    (cp >= 0xfe30 && cp <= 0xfe4f) ||
-    (cp >= 0xff00 && cp <= 0xff60) ||
-    (cp >= 0xffe0 && cp <= 0xffe6) ||
-    (cp >= 0x1f300 && cp <= 0x1faff) ||
-    (cp >= 0x20000 && cp <= 0x3fffd);
-  return wide ? 2 : 1;
-}
-// 色とリンクの列を除いて幅を数え、cols を超える分を … で切る（切るときは、開いたリンクを閉じる）
-function fit(line, cols) {
-  let w = 0;
-  let outStr = "";
-  for (const part of line.split(/(\x1b\[[0-9;]*m|\x1b\]8;;[^\x1b]*\x1b\\)/)) {
-    if (part.startsWith("\x1b")) {
-      outStr += part;
-      continue;
-    }
-    for (const ch of part) {
-      const cw = charWidth(ch.codePointAt(0));
-      if (w + cw > cols - 1) return `${outStr}…\x1b]8;;\x1b\\\x1b[0m`;
-      outStr += ch;
-      w += cw;
-    }
-  }
-  return outStr;
-}
 
 // 色の決まり: 色を付けるのは、ユーザーが手を動かすものだけ（SKILL.md の「状況のペイン」）。
 //   黄（act）: ユーザーが見て決める・進める。レビュー待ち、承認済み（マージ待ち）、質問中、消してよい worktree
@@ -192,7 +160,7 @@ function lines() {
   for (const s of status.staff ?? []) {
     const marks = unread(s.name);
     const state = s.state === "質問中" ? act(s.state) : s.state === "待機" ? dim(s.state) : (s.state ?? "?");
-    L.push(item(++m, `${s.name}  ${state}${marks.length ? `  ${dim(marks.join("・"))}` : ""}${s.tab ? dim(`  [${s.tab}]`) : ""}`));
+    L.push(item(++m, `${s.name}  ${state}${marks.length ? `  ${dim(marks.join("・"))}` : ""}  ${dim(staffAgent(s))}`));
     if (s.task) L.push(sub(s.task));
   }
   if (!(status.staff ?? []).length) L.push(dim("  なし"));
@@ -209,7 +177,7 @@ function lines() {
     if (i && ["マージ済み", "閉じた"].includes(i.state)) continue;
     n++;
     // staff がこの PR に積む作業をしているあいだは、レビューに出さない（作業のあとにレビューのやり直しになるため）
-    const worker = (status.staff ?? []).find((s) => s.pr === p.url && ["作業中", "質問中"].includes(s.state));
+    const worker = workerOf(status, p.url);
     // 衝突している PR は、レビュー待ちと出さない（ユーザーにレビューとマージを頼ませないため。staff が解く）
     const state = !i
       ? dim("読み中")
@@ -244,11 +212,8 @@ function lines() {
   let k = 0; // 番号を付ける（PR スタックと同じく右寄せ）
   // staff が作業中か質問中の PR に関わるユーザタスク（見に行く所がその PR）は、まだユーザーのすることではない。
   // chief が載せてしまっても、ユーザーが書きかけの PR をレビューやマージしないよう、薄字にして待つと出す（その staff の question は除く）
-  const working = (status.staff ?? []).filter((s) => s.pr && ["作業中", "質問中"].includes(s.state));
-  const prOf = (u) => /^https:\/\/github\.com\/[^/]+\/[^/]+\/pull\/\d+/.exec(u ?? "")?.[0];
   for (const t of tasks) {
-    const src0 = [t.source ?? []].flat().filter(Boolean);
-    const busy = t.kind !== "質問" && working.find((w) => src0.some((x) => prOf(x) === prOf(w.pr)));
+    const busy = busyWith(status, t);
     if (busy) {
       L.push(item(++k, dim(`${t.what}（${busy.name} が作業中。done のあとに載せる）`)));
       continue;
