@@ -242,7 +242,17 @@ function lines() {
   L.push("", bold("■ ユーザタスク"));
   // ユーザタスクの節は、どれもユーザーがすることなので色を付けない
   let k = 0; // 番号を付ける（PR スタックと同じく右寄せ）
+  // staff が作業中か質問中の PR に関わるユーザタスク（見に行く所がその PR）は、まだユーザーのすることではない。
+  // chief が載せてしまっても、ユーザーが書きかけの PR をレビューやマージしないよう、薄字にして待つと出す（その staff の question は除く）
+  const working = (status.staff ?? []).filter((s) => s.pr && ["作業中", "質問中"].includes(s.state));
+  const prOf = (u) => /^https:\/\/github\.com\/[^/]+\/[^/]+\/pull\/\d+/.exec(u ?? "")?.[0];
   for (const t of tasks) {
+    const src0 = [t.source ?? []].flat().filter(Boolean);
+    const busy = t.kind !== "質問" && working.find((w) => src0.some((x) => prOf(x) === prOf(w.pr)));
+    if (busy) {
+      L.push(item(++k, dim(`${t.what}（${busy.name} が作業中。done のあとに載せる）`)));
+      continue;
+    }
     L.push(`${item(++k, t.what)}${t.staff || t.kind ? dim(`（${[t.staff, t.kind].filter(Boolean).join("・")}）`) : ""}`);
     const src = [t.source ?? []].flat().filter(Boolean);
     // 1 つずつ行を分ける（パスは長く、並べると幅に収まらないため）
