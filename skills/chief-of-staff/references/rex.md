@@ -25,11 +25,11 @@ rex send -b "$user_input_block" "REPORT_DIR='$REPORT_DIR' CHIEF='$chief_block' n
 
 ## user-input を起動し直す
 
-ペインは閉じずに、中継だけを入れ替える（スクリプトの新しい版を使うときなど）。Ctrl+C で入力を消し、空になったところで Ctrl+D で終える（中継は、入力が空のときの Ctrl+D でだけ終える）。そのあと、開くときと同じコマンドを送る。
+ペインは閉じずに、中継だけを入れ替える（スクリプトの新しい版を使うときなど）。Ctrl+C を 2 回送る（1 回目で入力を消し、空になった 2 回目で終える）。そのあと、開くときと同じコマンドを送る。
 
 ```sh
 rex send-key -b "$user_input_block" ctrl+c && sleep 0.3 &&
-  rex send-key -b "$user_input_block" ctrl+d && sleep 1 &&
+  rex send-key -b "$user_input_block" ctrl+c && sleep 1 &&
   rex send -b "$user_input_block" "clear; REPORT_DIR='$REPORT_DIR' CHIEF='$chief_block' node '<スキルのディレクトリ>/scripts/user-input.mjs'" &&
   rex send-key -b "$user_input_block" enter
 ```

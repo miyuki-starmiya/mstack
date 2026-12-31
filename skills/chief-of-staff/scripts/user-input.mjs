@@ -11,12 +11,12 @@
 //   行の編集はシェル（readline の emacs の操作）と同じ:
 //     ← → / Ctrl+B Ctrl+F で 1 文字、Alt+← → / Ctrl+← → / Alt+B Alt+F で 1 語動く
 //     Ctrl+A / Home で行頭、Ctrl+E / End で行末（Cmd+← → も）
-//     Backspace / Ctrl+H で前の 1 文字、Delete / Ctrl+D で後ろの 1 文字を消す（消すものが無ければ何もしない）
+//     Backspace / Ctrl+H で前の 1 文字、Delete / Ctrl+D で後ろの 1 文字を消す（消すものが無ければ何もしない。Ctrl+D は、入力が空なら終える）
 //     Ctrl+U で行頭まで、Ctrl+K で行末まで（行末なら改行を）、Ctrl+W で前の空白までを、Alt+Backspace で前の 1 語、Alt+D で後ろの 1 語を消す
 //     Ctrl+Y で、最後に消したものを戻す。Ctrl+L で画面を消して描き直す
 //     ↑ ↓ / Ctrl+P Ctrl+N は、改行を含む入力の中では行を動き、先頭の行で ↑、最後の行で ↓ を押すと、前に送った入力の履歴をたどる
-//   終えるのは、入力が空のときの Ctrl+D だけ。Ctrl+C は入力を消すだけで、空なら終え方を出す（打ち間違いで中継が消えないため）
-//   キーの処理で思わぬエラーが出ても、終えずに 1 行出して続ける
+//   Ctrl+C は、入力があれば消し、無ければ終える
+//   終えるのは、入力が空のときの Ctrl+C と Ctrl+D だけ。編集のキーでは終えず、キーの処理で思わぬエラーが出ても、終えずに 1 行出して続ける
 //   日本語などの全角の文字は 2 桁、結合文字と絵文字の合成は 1 文字として数える（Intl.Segmenter）
 //
 // 拡張キーの列（modifyOtherKeys の ESC [27;<修飾>;<キー>~、CSI u の ESC [<キー>;<修飾>u、xterm の ESC [1;<修飾>D など）と、
@@ -299,12 +299,10 @@ function control(c) {
       process.stdout.write("\x1b[H\x1b[2J");
       cursorRow = 0;
       return render();
-    case "\x03": // Ctrl+C。入力を消すだけで、終えない
-      if (buf.length > 0) {
-        setBuffer("");
-        return render();
-      }
-      return note("終えるときは Ctrl+D（Ctrl+C は入力を消すだけ）");
+    case "\x03": // Ctrl+C
+      if (buf.length === 0) return quit();
+      setBuffer("");
+      return render();
     default:
   }
 }

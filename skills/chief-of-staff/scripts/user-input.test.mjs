@@ -51,11 +51,11 @@ test("行末の Delete は何も消さない", () => {
   assert.deepEqual(keys("ab", "\x1b[3~"), { text: "ab", cur: 2 });
 });
 
-test("Ctrl+C は入力を消すだけで、空でも終えずに終え方を出す", () => {
+test("Ctrl+C は、入力があれば消し、空なら終える", () => {
   assert.deepEqual(keys("ab", "\x03"), { text: "", cur: 0 });
-  assert.deepEqual(keys("\x03"), { text: "", cur: 0 });
-  assert.match(written, /終えるときは Ctrl\+D/);
   assert.equal(exited, null);
+  keys("\x03");
+  assert.equal(exited, 0);
 });
 
 test("Ctrl+D は、入力があれば後ろの 1 文字を消し、空なら終える", () => {
