@@ -11,7 +11,7 @@ import { fakeGh } from "./fake-gh.mjs";
 
 const script = join(import.meta.dirname, "status-pane.mjs");
 
-test("staff の行に置き場所とエージェント・モデル・effort を出し、staff が積んでいる PR は作業中と出す", async () => {
+test("staff の行にエージェント・モデル・effort を出し（置き場所は出さない）、staff が積んでいる PR は作業中と出す", async () => {
   const dir = mkdtempSync(join(tmpdir(), "status-pane-"));
   writeFileSync(
     join(dir, "status.json"),
@@ -43,9 +43,9 @@ test("staff の行に置き場所とエージェント・モデル・effort を�
   await new Promise((r) => setTimeout(r, 1500));
   child.kill();
   const text = out.replace(/\x1b\]8;;[^\x1b]*\x1b\\/g, "").replace(/\x1b\[[0-9;?]*[A-Za-z]/g, ""); // リンクと色の列を外す
-  assert.match(text, /staff-1 {2}作業中 {2}\[左上\] ccy · claude-opus-5-5 · 既定/);
-  assert.match(text, /staff-6 {2}質問中 {2}質問が未読 {2}\[2・右上\] agy · \? · \?/);
-  assert.doesNotMatch(text, /\[staff/);
+  assert.match(text, /staff-1 {2}作業中 {2}ccy · claude-opus-5-5 · 既定/);
+  assert.match(text, /staff-6 {2}質問中 {2}質問が未読 {2}agy · \? · \?/);
+  assert.doesNotMatch(text, /\[(staff|左|右|2・)/); // 置き場所とタブ名は出さない（ペインの名前で分かる）
   // staff が積んでいる PR は、GitHub がレビュー待ちでも作業中と出す（報告の表と同じ決まり。rules.mjs）
   assert.match(text, /#25 {2}作業中（staff-2）/);
   assert.match(text, /#26 {2}レビュー待ち/);

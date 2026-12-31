@@ -33,11 +33,8 @@ export function fit(line, cols) {
   return outStr;
 }
 
-// staff の行の、置き場所とエージェント・モデル・effort。例: 「[左下] agy · Gemini Neon · high」
-// 置き場所は番号で決まる（1 つのタブに 4 人、左上 → 右上 → 左下 → 右下）。staff はみな staff タブにいるのでタブ名は出さず、
-// 2 つ目のタブ（staff-5〜8）にいるときだけ「2・」を付ける。エージェント・モデル・effort は status.json の値で、無ければ「?」
-export function staffWhere(s) {
-  const n = Number(/^staff-(\d+)$/.exec(s.name ?? "")?.[1]);
-  const place = n >= 1 ? `${n > 4 ? `${Math.ceil(n / 4)}・` : ""}${["左上", "右上", "左下", "右下"][(n - 1) % 4]}` : "?";
-  return `[${place}] ${[s.agent, s.model, s.effort].map((v) => v || "?").join(" · ")}`;
+// staff の行の、エージェント・モデル・effort。例: 「agy · Gemini Neon · high」。status.json の値で、無ければ「?」。
+// 置き場所（左上など）は出さない。ペインの名前（staff-1 など）で分かるため
+export function staffAgent(s) {
+  return [s.agent, s.model, s.effort].map((v) => v || "?").join(" · ");
 }

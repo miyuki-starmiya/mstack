@@ -3,21 +3,17 @@
 //   node --test 'skills/chief-of-staff/scripts/*.test.mjs'
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { charWidth, fit, staffWhere } from "./format.mjs";
+import { charWidth, fit, staffAgent } from "./format.mjs";
 
-test("staffWhere: 置き場所はタブ名を出さず、2 つ目のタブだけ「2・」を付ける", () => {
-  assert.equal(staffWhere({ name: "staff-1", agent: "ccy", model: "claude-opus-5-5", effort: "既定" }), "[左上] ccy · claude-opus-5-5 · 既定");
-  assert.equal(staffWhere({ name: "staff-3", agent: "agy", model: "Gemini Neon", effort: "high" }), "[左下] agy · Gemini Neon · high");
-  assert.equal(staffWhere({ name: "staff-4" }).startsWith("[右下] "), true);
-  assert.equal(staffWhere({ name: "staff-5" }).startsWith("[2・左上] "), true);
-  assert.equal(staffWhere({ name: "staff-8" }).startsWith("[2・右下] "), true);
-  assert.doesNotMatch(staffWhere({ name: "staff-2", tab: "staff" }), /staff/);
+test("staffAgent: エージェント・モデル・effort を出し、置き場所とタブ名は出さない", () => {
+  assert.equal(staffAgent({ name: "staff-1", agent: "ccy", model: "claude-opus-5-5", effort: "既定" }), "ccy · claude-opus-5-5 · 既定");
+  assert.equal(staffAgent({ name: "staff-7", tab: "staff-extra", agent: "agy", model: "Gemini Neon", effort: "high" }), "agy · Gemini Neon · high");
+  assert.doesNotMatch(staffAgent({ name: "staff-5", tab: "staff-extra" }), /左|右|staff/);
 });
 
-test("staffWhere: エージェント・モデル・effort が分からなければ「?」", () => {
-  assert.equal(staffWhere({ name: "staff-2" }), "[右上] ? · ? · ?");
-  assert.equal(staffWhere({ name: "staff-2", agent: "ccy" }), "[右上] ccy · ? · ?");
-  assert.equal(staffWhere({ name: "x" }), "[?] ? · ? · ?");
+test("staffAgent: 分からなければ「?」", () => {
+  assert.equal(staffAgent({ name: "staff-2" }), "? · ? · ?");
+  assert.equal(staffAgent({ name: "staff-2", agent: "ccy" }), "ccy · ? · ?");
 });
 
 test("charWidth: 全角は 2、半角は 1、制御文字は 0", () => {

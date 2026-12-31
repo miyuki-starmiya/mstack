@@ -18,7 +18,7 @@
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { homedir } from "node:os";
 import { basename, join } from "node:path";
-import { fit, staffWhere } from "./format.mjs";
+import { fit, staffAgent } from "./format.mjs";
 import { busyWith, workerOf } from "./rules.mjs";
 import { defaultBranch, prOfBranch, readPr, readWorktrees } from "./github.mjs";
 
@@ -160,7 +160,7 @@ function lines() {
   for (const s of status.staff ?? []) {
     const marks = unread(s.name);
     const state = s.state === "質問中" ? act(s.state) : s.state === "待機" ? dim(s.state) : (s.state ?? "?");
-    L.push(item(++m, `${s.name}  ${state}${marks.length ? `  ${dim(marks.join("・"))}` : ""}  ${dim(staffWhere(s))}`));
+    L.push(item(++m, `${s.name}  ${state}${marks.length ? `  ${dim(marks.join("・"))}` : ""}  ${dim(staffAgent(s))}`));
     if (s.task) L.push(sub(s.task));
   }
   if (!(status.staff ?? []).length) L.push(dim("  なし"));
