@@ -156,6 +156,12 @@ staff タブ（常駐）
 
 **Issue**: タスクに対応する Issue があれば、指示の「Issue」の欄に書く。staff は mstack の [create-pr](../create-pr/SKILL.md) で PR を作り、PR を作るときの本文の `Closes` で Issue を結び、Issue の Development 欄に紐づいたことを確かめさせる（Closes と Refs の分け方、sub-issue の切り方、紐付けと確かめ方も create-pr に任せ、ここには写さない）。**Issue に対応する作業の PR は、必ず Issue の Development 欄に紐づける**（ユーザーの「IssueからPRを辿れないのはダメだから、Developmentにはちゃんと紐づくようにしてね。基本IssueはPRに紐づく。ただ、IssueがないPRはあってもいい」）。done の PR の行に、紐づけた Issue と `link-issues.mjs` の `OK`・`LINKED` が無ければ、staff に確かめさせてから PR スタックに足す。**chief も staff も、Issue を手で閉じない。** Issue は PR のマージで閉じる。手で閉じると、成果がマージされる前に Issue が閉じる。マージのあとに本文へ `Closes` を足しても閉じないので、`Closes` は PR を作るときに書かせる。**Refs だけの PR がマージされて、Issue が開いたまま残る形を作らない。** タスクの Issue の完了条件を満たす PR は `Closes` にさせる（途中の PR は sub-issue を `Closes` にし、親は `Refs` でよい）。ユーザーの確認を待つ Issue も、確認は PR のマージで行うので `Closes` にさせる。
 
+**1 つの Issue を何本かの PR で進めるとき**（何人かの staff に分けるときも）は、chief が PR ごとの単位を決め、task の「Issue」の欄に、その PR が `Closes` する Issue と、`Refs` する親を書く。staff に任せると、同じ sub-issue を 2 人が切ったり、途中の PR が親を閉じたり、どの PR も親を閉じなかったりするため。
+
+- PR ごとの sub-issue がまだ無ければ、task に「sub-issue を切る（親: <URL>）」と書く。切るのは、その PR の staff だけにする。
+- 途中の PR は、その sub-issue を `Closes`、親を `Refs` にさせる。
+- 親の完了条件を満たす最後の PR の task には、親も `Closes` と書く。GitHub は、sub-issue がすべて閉じても親を閉じないため。最後がどの PR か決まっていなければ、最後の PR を渡すときに決める。
+
 **スキルの改善**: staff がスキルを使って作業したら、作業の終わりに mstack の [retro-skill](../retro-skill/SKILL.md) で、そのスキルへの学びを PR にさせる。何を残すか、どこに書くか、どの PR に積むかは retro-skill に任せ、ここには写さない（retro-skill は chief-of-staff の外でも単体で使うため）。指示の「スキルの改善」は「する」が既定。chief は積む先だけを調整する: 同じスキルの改善の PR に、ほかの staff が積む作業をしているあいだ（`status.json` の `pr`）は「done に書くだけ（<URL> は staff-<M> が作業中）」にする（1 本の PR のブランチを 2 人で持たないため）。ユーザーが要らないと言ったら「しない」にし、原文を理由に書く。
 
 **PR をしてよいかの順**: ユーザーがそのタスクではっきり頼んだこと（「承認済みの操作」の原文）、作業のリポジトリの決まり、このスキルの既定（PR を作る）の順に強い。ユーザーがコミットや PR を頼んだら、その原文を「承認済みの操作」に引く。リポジトリの決まりが止めているかどうかは、chief は読まずに staff に確かめさせる（指示の決まりの「始める前に、作業のリポジトリの決まりを読む」）。
@@ -202,7 +208,7 @@ staff タブ（常駐）
     - **衝突している PR は、レビュー待ちと報告しない。** 状態を「衝突あり（<staff>が解く）」と書き、ユーザーにレビューもマージも頼まない。その PR の担当の staff（いなければ空いている staff）に、base を取り込んで衝突を解かせる（`git merge origin/<base>`。force push しない）。状態は `reviewDecision` だけで決まるので、衝突していてもレビュー待ちと出る。「判定中」なら、次の報告で読み直す。
     - **`Closes なし` の PR は、マージを頼む前に直させる。** `pr-status.mjs` は、開いた PR の本文が Issue を `Refs` で指すだけで、閉じるキーワードが 1 本も無ければ `Closes なし: …` を出す。出たら、その PR の staff に、`Refs` の Issue がこの PR で終わるかを確かめさせ（create-pr の `link-issues.mjs` が、この PR で終わりそうな Issue に `WARN` を出す）、終わるなら本文を `Closes` に直させてから、ユーザーにマージを頼む。終わらない（スキルの改善の PR など）と staff が答えたら、そのまま進めてよい。
     - **積んだ PR は、下がマージされたら、base を既定のブランチに付け替えてからマージする。** 付け替えずにマージすると、マージ済みの下のブランチに入るだけで、中身が既定のブランチに入らない。`pr-status.mjs` は、base のブランチの PR がマージ済みなら「付け替え要」を出す。出たら、付け替えをユーザタスクに足す（その PR の staff に付け替えさせてもよいかも聞く）。
-    - マージ済みの PR の本文に `Closes` があれば、その PR を作った staff に、Issue が閉じたかを確かめさせる（`node <create-pr のスキルのディレクトリ>/scripts/link-issues.mjs --pr <URL>` が、開いたままの Issue に `NG` を出す）。開いたままなら、その Issue を `Closes` で結んだ新しい PR で閉じさせる。
+    - マージ済みの PR の本文に `Closes` か `Refs` があれば、その PR を作った staff に、Issue が閉じたかを確かめさせる（`node <create-pr のスキルのディレクトリ>/scripts/link-issues.mjs --pr <URL>` が、`Closes` で開いたままの Issue に `NG` を、`Refs` だけで指した、終わっていそうな開いた Issue に `WARN` を出す）。閉じるはずの Issue が開いたままなら、その Issue を `Closes` で結んだ新しい PR で閉じさせる。
     - 読み直してマージ済みなら、その時点でスタックから外し、表の上の文で「`マージされた: [#<n>](<URL>)`」と 1 回だけ伝える。
     - マージ済みと分かった PR に、積んでいた staff がいれば（`status.json` の `pr`、またはその PR を作った staff）、その staff に、マージのあとに push して漏れたコミットが無いか確かめさせる（`gh pr view <URL> --json headRefOid` でマージのときの PR の先頭を読み、`git log <その先頭>..origin/<ブランチ>` が空でなければ漏れている。squash でマージしたリポジトリでも、この比べ方なら漏れだけが出る）。漏れていれば、最新の既定のブランチから切った新しい PR に移させる。
     - マージ済みを見たら、その PR のために作った worktree を消す指示を、その PR を作った staff に送る（chief は自分で消さない。その staff がいなければ、ほかの staff に送る）。worktree の場所は、staff の done の「残した worktree」で知る。指示には次を書く:
