@@ -192,7 +192,11 @@ function lines() {
   for (const s of status.staff ?? []) {
     const marks = unread(s.name);
     const state = s.state === "質問中" ? act(s.state) : s.state === "待機" ? dim(s.state) : (s.state ?? "?");
-    L.push(item(++m, `${s.name}  ${state}${marks.length ? `  ${dim(marks.join("・"))}` : ""}${s.tab ? dim(`  [${s.tab}]`) : ""}`));
+    // 置く場所は番号で決まる（1 つのタブに 4 人、左上 → 右上 → 左下 → 右下）。どのペインかを探しやすくするため、タブと一緒に出す
+    const n = Number(/^staff-(\d+)$/.exec(s.name ?? "")?.[1]);
+    const place = n >= 1 ? ["左上", "右上", "左下", "右下"][(n - 1) % 4] : "";
+    const where = [s.tab, place].filter(Boolean).join("・");
+    L.push(item(++m, `${s.name}  ${state}${marks.length ? `  ${dim(marks.join("・"))}` : ""}${where ? dim(`  [${where}]`) : ""}`));
     if (s.task) L.push(sub(s.task));
   }
   if (!(status.staff ?? []).length) L.push(dim("  なし"));

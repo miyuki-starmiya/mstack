@@ -51,7 +51,14 @@ herdr tab create --workspace "$HERDR_WORKSPACE_ID" --label staff --cwd "$PWD" --
 herdr pane split <staff-1 のペイン> --direction right --cwd "$PWD" --no-focus
 ```
 
-常駐が 2 人とも作業中のときは、同じ形で `staff-extra` タブ（`--label staff-extra`）を作って置く。同じタブの 2〜3 個目は、そのタブの staff のペインを `herdr pane split <ペイン> --direction right|down --cwd "$PWD" --no-focus` で分割して置く。
+1 つのタブに 4 人まで、左上 → 右上 → 左下 → 右下の順に置く（SKILL.md の 4. の「置く場所」）。staff-3（左下）は staff-1 のペインを、staff-4（右下）は staff-2 のペインを、`--direction down` で分割する。
+
+```sh
+herdr pane split <staff-1 のペイン> --direction down --cwd "$PWD" --no-focus   # staff-3
+herdr pane split <staff-2 のペイン> --direction down --cwd "$PWD" --no-focus   # staff-4
+```
+
+staff-5〜8 は、同じ形で `staff-extra` タブ（`--label staff-extra`）を作って置く（staff-5 が左上、staff-6 は staff-5 の右、staff-7 は staff-5 の下、staff-8 は staff-6 の下）。基準のペインが閉じているときは、rex.md の「staff を置く」の表のうち、下か右に分割する行だけが使える（`herdr pane split --help` では、`--direction` は `right` と `down` だけ）。上か左に置くしかないとき（左上か右上が空いたとき）は、同じ列の残ったペインの下に分割する。並びは番号どおりでなくなるが、ほかのペインを閉じて作り直さない。
 
 ## タスクを渡す
 

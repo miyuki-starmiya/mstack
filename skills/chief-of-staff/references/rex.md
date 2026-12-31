@@ -53,29 +53,35 @@ lazygit はこのタブに置かない。差分は PR で見て、worktree の�
 
 ## staff を置く
 
-staff は chief のタブに置かない。常駐の 1 人目（`staff` タブを作る）:
+staff は chief のタブに置かない。1 つのタブに 4 人まで、左上 → 右上 → 左下 → 右下の順に置く（SKILL.md の 4. の「置く場所」）。`staff` タブは staff-1〜4、`staff-extra` タブは staff-5〜8。新しい block の ID は `.block_ids[0]`。
+
+`staff` タブ:
 
 ```sh
+# staff-1（左上）: タブを作る
 created=$(rex window new staff --focus=false -c "$PWD" --json)
 staff1_block=$(printf '%s' "$created" | jq -er '.block_ids[0]')
 rex block rename "$staff1_block" staff-1
+# staff-2（右上）: staff-1 の右
+staff2_block=$(rex split -b "$staff1_block" --split=right --ratio 50 --label staff-2 --focus=false -c "$PWD" --json | jq -er '.block_ids[0]')
+# staff-3（左下）: staff-1 の下。staff-2 より後に分割するので、左の列だけが上下に分かれる
+staff3_block=$(rex split -b "$staff1_block" --split=below --ratio 50 --label staff-3 --focus=false -c "$PWD" --json | jq -er '.block_ids[0]')
+# staff-4（右下）: staff-2 の下
+staff4_block=$(rex split -b "$staff2_block" --split=below --ratio 50 --label staff-4 --focus=false -c "$PWD" --json | jq -er '.block_ids[0]')
 ```
 
-常駐の 2 人目（1 人目の右）:
+`staff-extra` タブは、同じ形で `rex window new staff-extra` から作り、staff-5（左上）、staff-6（staff-5 の右）、staff-7（staff-5 の下）、staff-8（staff-6 の下）を置く。
 
-```sh
-rex split -b "$staff1_block" --split=right --label staff-2 --focus=false -c "$PWD" --json
-```
+基準の block が閉じているとき（一時の staff が閉じて番号が空いたとき）:
 
-常駐が 2 人とも作業中のときの `staff-extra` タブ（例は 3 人目）:
+| 置く場所 | 同じ列の block があれば | 同じ列が無ければ |
+| --- | --- | --- |
+| 左上 | 左下の block を `--split=above` | 右上の block を `--split=left`（無ければ右下を `--split=left`） |
+| 右上 | 右下の block を `--split=above` | 左上の block を `--split=right`（無ければ左下を `--split=right`） |
+| 左下 | 左上の block を `--split=below` | 右下の block を `--split=left`（無ければ右上を `--split=left`） |
+| 右下 | 右上の block を `--split=below` | 左下の block を `--split=right`（無ければ左上を `--split=right`） |
 
-```sh
-created=$(rex window new staff-extra --focus=false -c "$PWD" --json)
-staff3_block=$(printf '%s' "$created" | jq -er '.block_ids[0]')
-rex block rename "$staff3_block" staff-3
-```
-
-同じタブの 2〜3 個目は、`rex split -b <そのタブの staff の block> --split=right|below --label staff-<N> --focus=false -c "$PWD" --json` で置く。新しい block の ID は `.block_ids[0]`。
+同じ列が無いときの分割では、隣の block だけが左右に分かれ、もう一方の段は横に広がったままになる。ほかのペインを閉じて作り直さない。タブに block が 1 つも無ければ（タブを閉じたあと）、タブから作り直す。block の ID は `rex block ls --json` のラベル（`staff-<N>`）で探す。
 
 ## タスクを渡す
 
