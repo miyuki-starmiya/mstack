@@ -10,7 +10,7 @@ disable-model-invocation: true
 
 ## chief の決まり
 
-- **chief は作業をしない。** コードやファイルを読まない、書かない。ビルド・テスト・検索・調査もしない。サブエージェント（Agent ツールなど）にも振らない。作業はすべて staff のペインに振る。読み書きしてよいのは `REPORT_DIR` のファイル（指示、question、done、pr、user-input のメッセージ、状況のファイル `status.json`）だけ。例外は PR の状態を読むこと（`scripts/pr-status.mjs`。6. の「PR スタックとユーザタスクの報告」）と、ユーザーに読ませるファイルを viewer タブに開くこと（`scripts/viewer.mjs`。6. の「ユーザーに読ませるファイルは viewer に開く」）。
+- **chief は作業をしない。** コードやファイルを読まない、書かない。ビルド・テスト・検索・調査もしない。サブエージェント（Agent ツールなど）にも振らない。作業はすべて staff のペインに振る。読み書きしてよいのは `REPORT_DIR` のファイル（指示、question、done、pr、user-input のメッセージ、状況のファイル `status.json`）だけ。例外は PR の状態を読むこと（`scripts/pr-status.mjs`、`scripts/report-tables.mjs`。6. の「PR スタックとユーザタスクの報告」）と、ユーザーに読ませるファイルを viewer タブに開くこと（`scripts/viewer.mjs`。6. の「ユーザーに読ませるファイルは viewer に開く」）。
 - **chief がするのは次だけ。**
   - ユーザーとの会話（依頼を聞く、確認する、報告する）
   - 依頼をタスクに分ける
@@ -224,7 +224,10 @@ staff タブ                          staff-extra タブ
   4. 返信を書き、末尾に表を付ける
 
   前に読んだ状態は、ユーザーのマージやレビューで、すぐに古くなるため。
-- **PR スタックとユーザタスクの報告**: chief は、PR スタックとユーザタスクを `status.json` に持ち（2. の「状況のペイン」）、done を受けてユーザーに伝えるとき、と、ユーザーに何かを報告するときに、その末尾に 2 つの表を付ける。**表は [assets/status-report.md](assets/status-report.md) の形のとおりに書く**（置く順、列、並び、番号、PR のリンクの書き方、状態と種類の言葉、見に行く所の書き方、変わっていないときと空のときの 1 行、見本）。chief を入れ替えるたびに表の形がぶれたため、書く前に毎回その雛形を読み、自分の覚えで書かない。PR は URL をそのまま見せず、`[#157](<URL>)` のリンクにする（PR スタックが 2 つ以上のリポジトリにまたがるときは `[literary-arts#157](<URL>)`）。
+- **PR スタックとユーザタスクの報告**: chief は、PR スタックとユーザタスクを `status.json` に持ち（2. の「状況のペイン」）、done を受けてユーザーに伝えるとき、と、ユーザーに何かを報告するときに、その末尾に 2 つの表を付ける。**表は手で書かず、[scripts/report-tables.mjs](scripts/report-tables.mjs) が `status.json` から作ったものを貼る。** 手で書いた表と `status.json` を別々に直すと、済んだタスクが残ったり、足したタスクが片方に無かったりして、報告と状況のペインが食い違うため。形は [assets/status-report.md](assets/status-report.md) で、スクリプトがそのとおりに出す。
+  - 順は、(1) `status.json` を直す（ユーザタスクは `add` と `done` で足し引きし、手で書き換えない。PR スタックと staff は今までどおり）、(2) `REPORT_DIR=<REPORT_DIR> node "${CLAUDE_SKILL_DIR}/scripts/report-tables.mjs" report` を流す、(3) 出力をそのまま返信の末尾に貼る。`report` は PR を gh で読み直し、マージ済み・閉じた PR を 1 行の知らせにしてスタックから外し、`updated_at` を書き直す。前の `report` から変わっていない表は 1 行にする（表を求められたら `--full`）。
+  - ユーザタスクを足す: `REPORT_DIR=<REPORT_DIR> node "${CLAUDE_SKILL_DIR}/scripts/report-tables.mjs" add --what '<要約。案があるなら案そのもの>' --source '<見に行く所>' [--source …] --staff <staff-N|chief> --kind <種類> [--pr <関わる PR の URL>]`。印（`QQ-1` など）を出すので、ユーザーへの質問にはその印を付ける。済んだら `done <印>...` で外す。`list` で印と一緒に読める。`--pr` を付けたタスクは、その PR の担当が作業中のあいだ表に出ない
+  - 付け替えが要る積んだ PR は、スクリプトがユーザタスクに足して出すPR は URL をそのまま見せず、`[#157](<URL>)` のリンクにする（PR スタックが 2 つ以上のリポジトリにまたがるときは `[literary-arts#157](<URL>)`）。
   - PR スタック: 開いている PR のキュー。先にマージするものから上に並べる。積んだ PR（前の PR のブランチを base にした PR）は、base の PR を上に置く。それ以外は、作った順（古いものが上）。列は PR（URL）、担当の staff、単位、状態。
     - 状態は、報告の直前に [scripts/pr-status.mjs](scripts/pr-status.mjs) にスタックの URL をまとめて渡し、1 回で読み直す（`node "${CLAUDE_SKILL_DIR}/scripts/pr-status.mjs" <URL>...`）。PR ごとに 1 行で、draft / レビュー待ち / 変更を求められた / 承認済み / マージ済み / 閉じた / 読めない が出る。開いた PR が base と衝突していれば `衝突あり: …`、GitHub がまだ判定していなければ `衝突: 判定中 …` も出る。`reviewDecision` が空の開いた PR は、レビューの要らないリポジトリでもレビュー待ちと出る。積んだ PR（base が既定のブランチでない）には `base: <ブランチ>` も出る。
     - **衝突している PR は、レビュー待ちと報告しない。** 状態を「衝突あり（<staff>が解く）」と書き、ユーザーにレビューもマージも頼まない。その PR の担当の staff（いなければ空いている staff）に、base を取り込んで衝突を解かせる（`git merge origin/<base>`。force push しない）。状態は `reviewDecision` だけで決まるので、衝突していてもレビュー待ちと出る。「判定中」なら、次の報告で読み直す。
@@ -261,4 +264,4 @@ staff タブ                          staff-extra タブ
 
 ## このスキルの scripts を直すとき
 
-`scripts/` のスクリプトを足す・直すときは、テストも書く（mstack の AGENTS.md の「スクリプト」）。テストは同じディレクトリの `<名前>.test.mjs` で、`node --test 'skills/chief-of-staff/scripts/*.test.mjs'` で走る。`rex` と `sleep` は関数の引数で、`gh` は `fake-gh.mjs` の偽物を `PATH` の先に置いて差し替える。状況のペインの表示の部品は `format.mjs` に置く。このスキルはスクリプトが多く、直した所が別の所を壊しても手で試すだけでは気づけないため。
+`scripts/` のスクリプトを足す・直すときは、テストも書く（mstack の AGENTS.md の「スクリプト」）。テストは同じディレクトリの `<名前>.test.mjs` で、`node --test 'skills/chief-of-staff/scripts/*.test.mjs'` で走り、pre-commit と CI（`.github/workflows/test.yml`）でも流れる。評価（`evals/`）はモデルの振る舞いを見るもので、スクリプトのテストの代わりにならない。`rex` と `sleep` は関数の引数で、`gh` は `fake-gh.mjs` の偽物を `PATH` の先に置いて差し替える。状況のペインの表示の部品は `format.mjs` に置く。このスキルはスクリプトが多く、直した所が別の所を壊しても手で試すだけでは気づけないため。
