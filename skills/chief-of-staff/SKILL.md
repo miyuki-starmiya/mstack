@@ -183,10 +183,11 @@ staff タブ（常駐）
 - **done が来たら**: 読んで、ユーザーに 1〜3 行で伝える。PR があれば、URL を必ず添える（draft ならそう書く）。PR を作らなかったなら、その理由（リポジトリの決まりなど）と、変更が残っている場所を伝える。「ユーザーの判断事項」があれば聞く。「他のタスクに影響する発見」があれば、関係する staff に伝える。done の「スキルの学び」に PR があれば、pr と同じく PR スタックに足す（積んだ PR なら、もうあるので足さない）。「done に書くだけ」の学びは、その PR の担当の staff に、task.md の追加で渡す。その staff の順番待ちのタスクがあれば渡す。無ければ、常駐の staff は閉じずに待機にし、`staff-extra` タブの staff はペインを閉じる。そのあと、ほかの待ちのタスクがあれば 4. の順で渡す。
 - **入れ替え（文脈が膨らんだら）**: 文脈が長くなると、指示や経緯の取り違えが増える（Chroma の Context Rot、Anthropic の Effective context engineering）。chief は、staff と自分の入れ替えを、工程やタスクの切れ目で見る。
   - **目安**: 文脈が自動圧縮の窓の半分（約 180K トークン）を超えていたら入れ替える。2 回目の圧縮を待たない。同じ取り違えを 2 回直しても続くときも入れ替える。180K はこのスキルで決めた目安で、資料の数値ではない。
-  - **staff の入れ替え**: その staff に、[assets/handoff.md](assets/handoff.md) の形で `REPORT_DIR/staff-<N>.handoff.md` を書かせる（.tmp から mv。書いたら done）。そのペインに `/clear` を送り、同じ名前のまま、最初の指示で handoff.md と task.md を読ませる。ペインは閉じない。ユーザーに 1 行で伝える。
-  - **chief 自身の入れ替え**: chief は自分を起動し直せない。`REPORT_DIR/chief.handoff.md`（同じ形。ユーザタスク、PR スタック、staff の分担、決定と承認の原文を書く）と `status.json` を書き、ユーザーに、chief のペインで `/clear` を打ってから、次の 1 文で起動し直すよう頼む。
+  - **引き継ぎは mstack の [handoff](../handoff/SKILL.md) を使う。** メモの書き方、置き方、読み直して続ける手順は handoff に従い、ここには chief と staff に依ることだけを書く。 chief はリポジトリと Issue に書かないので、handoff の 1.（残すものを正本に移す）は、移していないものを staff に頼むか、メモの「未決」に書く。
+  - **staff の入れ替え**: その staff のペインに `/handoff <REPORT_DIR>/staff-<N>.handoff.md で書いて。書いたら done` を送る。done が来たら、そのペインに `/clear` を送り、同じ名前のまま、`/handoff <REPORT_DIR>/staff-<N>.handoff.md を読んで続きから。そのあと <REPORT_DIR>/staff-<N>.task.md を読む` を送る。ペインは閉じない。ユーザーに 1 行で伝える。
+  - **chief 自身の入れ替え**: chief は自分を起動し直せない。handoff で `REPORT_DIR/chief.handoff.md` を書き（handoff の形に、ユーザタスク、PR スタック、staff の分担を足す）、`status.json` を書き、ユーザーに、chief のペインで `/clear` を打ってから、次の 1 文で起動し直すよう頼む。
     `/chief-of-staff REPORT_DIR=<REPORT_DIR> で続きから。<REPORT_DIR>/chief.handoff.md と status.json を読んで、いまの staff、user-input、状況のペインを使い続けて`
-  - **起動し直した chief**: 依頼に `REPORT_DIR` があれば、2. で新しく作らず、`chief.handoff.md` と `status.json` を読む。staff、user-input、状況のペインは作り直さず、`rex block ls --json`（herdr なら `herdr pane list`）のラベルで見つけて使い続ける。`wait-reports.mjs` の待ち受けだけ動かし直す。
+  - **起動し直した chief**: 依頼に `REPORT_DIR` があれば、2. で新しく作らず、handoff の「続ける」の手順で `chief.handoff.md` を読み、`status.json` を読む。staff、user-input、状況のペインは作り直さず、`rex block ls --json`（herdr なら `herdr pane list`）のラベルで見つけて使い続ける。`wait-reports.mjs` の待ち受けだけ動かし直す。
 - **staff の様子がおかしいとき**（長く動きが無い、許可を求める画面で止まっている）: ペインの出力を末尾だけ読んで状態を確かめる。許可の画面なら、何を許可するかをユーザーに聞いてから答える。chief が勝手に許可しない。
 - **返信の前に PR を読み直す。** ユーザーに返信（報告）するときは、そのたびに、書く前に次の順で行う。前に読んだ状態を覚えていても、使い回さない。
   1. `pr-status.mjs` に PR スタックの全部の URL を渡して、状態を読み直す
