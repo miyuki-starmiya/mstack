@@ -30,5 +30,7 @@ jobs:
           node-version: "24"
       - name: node --check
         run: for f in skills/*/scripts/*.mjs scripts/*.mjs; do node --check "$f"; done
+      - name: validate
+        run: node scripts/validate.mjs
       - name: node --test
         run: node --test 'skills/*/scripts/*.test.mjs' 'scripts/*.test.mjs'
