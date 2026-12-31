@@ -7,3 +7,5 @@ pre-commit:
       run: mise exec -- node scripts/validate.mjs
     plugin-validate:
       run: claude plugin validate .
+    test:
+      run: mise exec -- node --test 'skills/*/scripts/*.test.mjs'

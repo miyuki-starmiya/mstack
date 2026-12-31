@@ -18,6 +18,7 @@
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { homedir } from "node:os";
 import { basename, join } from "node:path";
+import { fit, staffWhere } from "./format.mjs";
 import { defaultBranch, prOfBranch, readPr, readWorktrees } from "./github.mjs";
 
 const reportDir = process.env.REPORT_DIR;
@@ -31,40 +32,6 @@ const ghRetry = 60_000; // 読めなかった PR を読み直すまで
 const statusFile = join(reportDir, "status.json");
 const home = homedir();
 const tilde = (p) => (p.startsWith(home) ? `~${p.slice(home.length)}` : p);
-
-// 表示の幅。全角は 2 桁
-function charWidth(cp) {
-  if (cp < 0x20) return 0;
-  const wide =
-    (cp >= 0x1100 && cp <= 0x115f) ||
-    (cp >= 0x2e80 && cp <= 0xa4cf) ||
-    (cp >= 0xac00 && cp <= 0xd7a3) ||
-    (cp >= 0xf900 && cp <= 0xfaff) ||
-    (cp >= 0xfe30 && cp <= 0xfe4f) ||
-    (cp >= 0xff00 && cp <= 0xff60) ||
-    (cp >= 0xffe0 && cp <= 0xffe6) ||
-    (cp >= 0x1f300 && cp <= 0x1faff) ||
-    (cp >= 0x20000 && cp <= 0x3fffd);
-  return wide ? 2 : 1;
-}
-// 色とリンクの列を除いて幅を数え、cols を超える分を … で切る（切るときは、開いたリンクを閉じる）
-function fit(line, cols) {
-  let w = 0;
-  let outStr = "";
-  for (const part of line.split(/(\x1b\[[0-9;]*m|\x1b\]8;;[^\x1b]*\x1b\\)/)) {
-    if (part.startsWith("\x1b")) {
-      outStr += part;
-      continue;
-    }
-    for (const ch of part) {
-      const cw = charWidth(ch.codePointAt(0));
-      if (w + cw > cols - 1) return `${outStr}…\x1b]8;;\x1b\\\x1b[0m`;
-      outStr += ch;
-      w += cw;
-    }
-  }
-  return outStr;
-}
 
 // 色の決まり: 色を付けるのは、ユーザーが手を動かすものだけ（SKILL.md の「状況のペイン」）。
 //   黄（act）: ユーザーが見て決める・進める。レビュー待ち、承認済み（マージ待ち）、質問中、消してよい worktree
@@ -192,11 +159,7 @@ function lines() {
   for (const s of status.staff ?? []) {
     const marks = unread(s.name);
     const state = s.state === "質問中" ? act(s.state) : s.state === "待機" ? dim(s.state) : (s.state ?? "?");
-    // 置く場所は番号で決まる（1 つのタブに 4 人、左上 → 右上 → 左下 → 右下）。どのペインかを探しやすくするため、タブと一緒に出す
-    const n = Number(/^staff-(\d+)$/.exec(s.name ?? "")?.[1]);
-    const place = n >= 1 ? ["左上", "右上", "左下", "右下"][(n - 1) % 4] : "";
-    const where = [s.tab, place, s.agent].filter(Boolean).join("・"); // agent は起動のコマンドの名前（ccy、agy など）
-    L.push(item(++m, `${s.name}  ${state}${marks.length ? `  ${dim(marks.join("・"))}` : ""}${where ? dim(`  [${where}]`) : ""}`));
+    L.push(item(++m, `${s.name}  ${state}${marks.length ? `  ${dim(marks.join("・"))}` : ""}  ${dim(staffWhere(s))}`));
     if (s.task) L.push(sub(s.task));
   }
   if (!(status.staff ?? []).length) L.push(dim("  なし"));

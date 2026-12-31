@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // user-input.mjs のキーの処理のテスト（端末も rex も要らない）。
-//   node --test skills/chief-of-staff/scripts/
+//   node --test 'skills/chief-of-staff/scripts/*.test.mjs'
 import assert from "node:assert/strict";
 import { beforeEach, test } from "node:test";
 import { editor, onKeys, resetEditor } from "./user-input.mjs";

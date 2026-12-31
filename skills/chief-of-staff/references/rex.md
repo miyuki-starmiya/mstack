@@ -124,23 +124,36 @@ rex capture -b "$block" --trim | tail -n 40
 
 ## viewer に開く
 
-ユーザーに読ませるファイルは viewer タブ（ラベル `viewer`）の左のペインに bat で、ユーザーが編集するファイルは右のペインに nvim で開く。`scripts/viewer.mjs` が、次の手順をまとめてする。
+ユーザーに読ませるファイルは viewer タブ（ラベル `viewer`）に bat で、ユーザーが編集するファイルは右のペインに nvim で開く。`scripts/viewer.mjs` が、次の手順をまとめてする。ペインの中身と待ちの列を `REPORT_DIR/viewer.json` に持つので、`REPORT_DIR` を付けて動かす。
 
 ```sh
-node '<スキルのディレクトリ>/scripts/viewer.mjs' show '<絶対パス>'              # 左に bat で
-node '<スキルのディレクトリ>/scripts/viewer.mjs' show '<絶対パス>' --line 120   # 120 行目を目立たせ、そこから出す
-node '<スキルのディレクトリ>/scripts/viewer.mjs' edit '<絶対パス>'              # 右に nvim で
+REPORT_DIR='<REPORT_DIR>' node '<スキルのディレクトリ>/scripts/viewer.mjs' show '<絶対パス>'              # 読ませる
+REPORT_DIR='<REPORT_DIR>' node '<スキルのディレクトリ>/scripts/viewer.mjs' show '<絶対パス>' --line 120   # 120 行目を目立たせ、そこから出す
+REPORT_DIR='<REPORT_DIR>' node '<スキルのディレクトリ>/scripts/viewer.mjs' edit '<絶対パス>'              # 右に nvim で
+REPORT_DIR='<REPORT_DIR>' node '<スキルのディレクトリ>/scripts/viewer.mjs' seen left                      # 左を見終えた。待ちの先頭を左に開く
+REPORT_DIR='<REPORT_DIR>' node '<スキルのディレクトリ>/scripts/viewer.mjs' status                         # ペインの中身と待ちの列
 ```
+
+どこに開くか:
+
+| 左 | 右 | show の行き先 |
+| --- | --- | --- |
+| 空き・見終えた | どれでも | 左 |
+| まだ | 空き・見終えた | 右 |
+| まだ | 編集中の nvim | 右の nvim の新しいタブ（`:tab sview`、読み取り専用） |
+| まだ | まだ（bat） | 待ちの列 |
+
+`edit` は右に開く。右で nvim が動いていれば新しいタブに（`:tab drop`）、右がまだ見終えていない bat なら待ちの列に入れ、`seen right` で開く。
 
 スクリプトがすること（手で開くときも同じ順にする）:
 
-1. viewer タブが無ければ作る: `rex window new viewer --focus=false -c "$PWD" --json` のあと、その block を `rex split -b <block> --split=right --ratio 50 --focus=false -c "$PWD" --json` で左右に分ける。左右は `rex window ls --json` の layout の位置（`rect` の x）で決める。
+1. viewer タブが無ければ作る: `rex window new viewer --focus=false -c "$PWD" --json` のあと、その block を `rex split -b <block> --split=right --ratio 50 --focus=false -c "$PWD" --json` で左右に分ける。ペインは 2 つまで。左右は `rex window ls --json` の layout の位置（`rect` の x）で決める。
 2. ペインの前面のプロセスを読む: `rex api call -s <セッション> com.superlogical.terminal.process '{"block_id":"<block>"}'` の `foreground.name`（セッションは `rex whoami --json` の `session_id`）。画面の見た目（末尾の「:」など）で決めない。
-3. 左（show）: bat・less が前面にいれば `rex send-key -b <block> q` を送り、シェルに戻るのを待つ。シェルに打ちかけの文字があれば `ctrl+u` で消してから、`bat '<絶対パス>'`（行を指すときは `bat -H <行> --pager 'less -R +<行>g' '<絶対パス>'`）を打つ。シェルに q が残ったまま打つと、`qbat` になって失敗する。
-4. 右（edit）: nvim が前面にいれば `escape` のあと `:e <パス>` を送る。シェルなら `nvim '<絶対パス>'` を打つ。nvim が起動の知らせ（「Press ENTER」）で止まっていれば `enter` を送る。
+3. bat・less が前面にいれば `rex send-key -b <block> q` を送り、シェルに戻るのを待つ。シェルに打ちかけの文字があれば `ctrl+u` で消してから、`bat '<絶対パス>'`（行を指すときは `bat -H <行> --pager 'less -R +<行>g' '<絶対パス>'`）か `nvim '<絶対パス>'` を打つ。シェルに q が残ったまま打つと、`qbat` になって失敗する。
+4. nvim が前面にいれば、`escape` のあと、読ませるなら `:tab sview [+<行>] <パス>`、編集させるなら `:tab drop <パス>` を送る。nvim が起動の知らせ（「Press ENTER」）で止まっていれば `enter` を送る。
 5. `rex capture -b <block> --trim` と前面のプロセスを読み直し、ファイル名（`--line` なら、その行の番号）が出ていて、bat・less か nvim が前面にいれば開けている。確かめてから報告する。
 
-テストのときは `VIEWER_LABEL=<別のラベル>` で、ユーザーの viewer タブに触らずに試せる（試したタブは `rex window close` で閉じる）。
+テストのときは `VIEWER_LABEL=<別のラベル>` と別の `REPORT_DIR` で、ユーザーの viewer タブに触らずに試せる（試したタブは `rex window close` で閉じる）。
 
 ## 閉じる
 
