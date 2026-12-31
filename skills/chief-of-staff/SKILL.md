@@ -76,7 +76,7 @@ chief のタブの右の列に、[scripts/status-pane.mjs](scripts/status-pane.m
 - 元のデータは、chief が書く `REPORT_DIR/status.json`（形は [assets/status.json](assets/status.json)）。ペインはそれと worktree（`status.json` の `repos` を git で）を 5 秒ごとに読む。PR の状態を gh で読むのは、`updated_at` が変わったとき（chief が報告するたびに変わる）と、PR や `repos` の顔ぶれが変わったときだけで、そのほかは 10 分ごと。GitHub の API の枠（1 時間 5000）は staff の gh と分け合うので、細かく読まない。見出しに gh で読んだ時刻を出す。chief の報告の表と同じ中身になるよう、表を作るときも `status.json` を元にする。
 - **chief は、ユーザーに報告するたびに、`updated_at` を今の時刻にして `status.json` を書き直す**（PR スタック、ユーザタスク、staff の状態）。書き直すのは、下の 6. の「返信の前に PR を読み直す」を済ませてから。ペインの gh の読み直しは、この `updated_at` の変化で起きる。
 - **staff が PR に積む作業をしているときは、その staff の項目の `pr` に PR の URL を書く。** 作業中か質問中のあいだ、ペインと報告の表は、その PR を「レビュー待ち」でなく「作業中（staff-<N>）」と出す。レビューのあとに積まれると、レビューのやり直しになるため。また、積んでいるあいだにユーザーがマージすると、マージのあとに push したコミットが既定のブランチに入らない。そのため、作業中の PR は、ユーザーにレビューもマージも頼まない。done を受けて待機にするときに `pr` を null に戻すと、gh の状態（レビュー待ちなど）に戻る。新しい PR を作るタスクは、PR が出るまで `pr` を null にし、pr の報告を受けたら書く。
-- **報告のほかにも、自分の持っている状態が変わるたびに書き直す。** タスクを渡したとき、question・done・pr を受けたとき、PR スタックやユーザタスクを足したり外したりしたとき、staff を作ったり閉じたりしたとき。.tmp に書いてから mv する。作業のリポジトリを `repos` に足す（staff の done の worktree から分かる）。
+- **報告のほかにも、自分の持っている状態が変わるたびに書き直す。** タスクを渡したとき、question・done・pr を受けたとき、PR スタックやユーザタスクを足したり外したりしたとき、staff を作ったり閉じたりしたとき。.tmp に書いてから mv する。作業のリポジトリを `repos` に足す（staff の done の worktree から分かる）。足すのは、リポジトリごとに元の作業ツリー（`git worktree list` の先頭）の絶対パス 1 つだけで、staff の worktree のパスは足さない。ペインは元の作業ツリーから、そのリポジトリの worktree をすべて読むため。重なって入っても、ペインは同じリポジトリを 1 回だけ出す。
 - **PR の番号はリンク**（端末のハイパーリンク、OSC 8）にし、クリックで PR の Web ページを開ける。Rex では ⌘ を押しながらクリックする。リンクを扱えない端末では、`STATUS_PLAIN_LINKS=1` で URL をそのまま出す。
 - **色を付けるのは、ユーザーが手を動かすものだけ。** 見なくてよいものに色を付けると、見るべきものが埋もれるため。`NO_COLOR` が設定されていれば、色も太字・薄字も付けない。
 
@@ -85,7 +85,7 @@ chief のタブの右の列に、[scripts/status-pane.mjs](scripts/status-pane.m
   | 黄 | ユーザーが見て決める・進める | PR の「レビュー待ち」「承認済み」（マージ待ち）、staff の「質問中」、worktree の「消してよい」「main に戻してよい」 |
   | 赤（太字） | このまま進めると中身が失われるか、取り違える | PR スタックの、積んだ PR の「付け替え要」と「衝突あり」、worktree の「ほかでも持つ」「遅れ（古い写し？）」 |
   | 水色に下線 | クリックで開けるリンク（状態の色とは別） | PR の番号、ユーザタスクの見に行く所の URL、worktree の PR の番号 |
-  | なし（薄字か、そのまま） | ユーザーのすることだと節で分かるもの、staff や chief の番のもの | ユーザタスクの節の行（付け替えも含む）、staff の「作業中」「待機」、PR の「作業中（staff-<N>）」「draft」「変更を求められた」、未コミット・未 push、worktree の「名前が違う」、chief が未読の報告、マージ済み・閉じた PR |
+  | なし（薄字か、そのまま） | ユーザーのすることだと節で分かるもの、staff や chief の番のもの | ユーザタスクの節の行（付け替えも含む。staff が作業中の PR に関わる行は、載せてしまっても薄字で「done のあとに載せる」と出す）、staff の「作業中」「待機」、PR の「作業中（staff-<N>）」「draft」「変更を求められた」、未コミット・未 push、worktree の「名前が違う」、chief が未読の報告、マージ済み・閉じた PR |
 
 - ペインはキーを受け取らない。止めるときは Ctrl+C。lazygit は、このタブに常駐させない（ユーザーが要るときに自分のキーで開く）。
 
@@ -154,7 +154,13 @@ staff タブ（常駐）
 
 「PR」は、git のリポジトリを変えるタスクなら「作る」が既定。ブランチの push と PR の作成は、このスキルの決まりとして staff が行う（マージは含まない。「承認済みの操作」にあるときだけ）。ユーザーが PR にしないと言ったタスクは「作らない」にし、その原文を理由に書く。
 
-**Issue**: タスクに対応する Issue があれば、指示の「Issue」の欄に書く。staff は mstack の [create-pr](../create-pr/SKILL.md) で PR を作り、PR を作るときの本文の `Closes` で Issue を結び、Issue の Development 欄に紐づいたことを確かめさせる（Closes と Refs の分け方、sub-issue の切り方、紐付けと確かめ方も create-pr に任せ、ここには写さない）。**Issue に対応する作業の PR は、必ず Issue の Development 欄に紐づける**（ユーザーの「IssueからPRを辿れないのはダメだから、Developmentにはちゃんと紐づくようにしてね。基本IssueはPRに紐づく。ただ、IssueがないPRはあってもいい」）。done の PR の行に、紐づけた Issue と `link-issues.mjs` の `OK`・`LINKED` が無ければ、staff に確かめさせてから PR スタックに足す。**chief も staff も、Issue を手で閉じない。** Issue は PR のマージで閉じる。手で閉じると、成果がマージされる前に Issue が閉じる。マージのあとに本文へ `Closes` を足しても閉じないので、`Closes` は PR を作るときに書かせる。
+**Issue**: タスクに対応する Issue があれば、指示の「Issue」の欄に書く。staff は mstack の [create-pr](../create-pr/SKILL.md) で PR を作り、PR を作るときの本文の `Closes` で Issue を結び、Issue の Development 欄に紐づいたことを確かめさせる（Closes と Refs の分け方、sub-issue の切り方、紐付けと確かめ方も create-pr に任せ、ここには写さない）。**Issue に対応する作業の PR は、必ず Issue の Development 欄に紐づける**（ユーザーの「IssueからPRを辿れないのはダメだから、Developmentにはちゃんと紐づくようにしてね。基本IssueはPRに紐づく。ただ、IssueがないPRはあってもいい」）。done の PR の行に、紐づけた Issue と `link-issues.mjs` の `OK`・`LINKED` が無ければ、staff に確かめさせてから PR スタックに足す。**chief も staff も、Issue を手で閉じない。** Issue は PR のマージで閉じる。手で閉じると、成果がマージされる前に Issue が閉じる。マージのあとに本文へ `Closes` を足しても閉じないので、`Closes` は PR を作るときに書かせる。**Refs だけの PR がマージされて、Issue が開いたまま残る形を作らない。** タスクの Issue の完了条件を満たす PR は `Closes` にさせる（途中の PR は sub-issue を `Closes` にし、親は `Refs` でよい）。ユーザーの確認を待つ Issue も、確認は PR のマージで行うので `Closes` にさせる。
+
+**1 つの Issue を何本かの PR で進めるとき**（何人かの staff に分けるときも）は、chief が PR ごとの単位を決め、task の「Issue」の欄に、その PR が `Closes` する Issue と、`Refs` する親を書く。staff に任せると、同じ sub-issue を 2 人が切ったり、途中の PR が親を閉じたり、どの PR も親を閉じなかったりするため。
+
+- PR ごとの sub-issue がまだ無ければ、task に「sub-issue を切る（親: <URL>）」と書く。切るのは、その PR の staff だけにする。
+- 途中の PR は、その sub-issue を `Closes`、親を `Refs` にさせる。
+- 親の完了条件を満たす最後の PR の task には、親も `Closes` と書く。GitHub は、sub-issue がすべて閉じても親を閉じないため。最後がどの PR か決まっていなければ、最後の PR を渡すときに決める。
 
 **スキルの改善**: staff がスキルを使って作業したら、作業の終わりに mstack の [retro-skill](../retro-skill/SKILL.md) で、そのスキルへの学びを PR にさせる。何を残すか、どこに書くか、どの PR に積むかは retro-skill に任せ、ここには写さない（retro-skill は chief-of-staff の外でも単体で使うため）。指示の「スキルの改善」は「する」が既定。chief は積む先だけを調整する: 同じスキルの改善の PR に、ほかの staff が積む作業をしているあいだ（`status.json` の `pr`）は「done に書くだけ（<URL> は staff-<M> が作業中）」にする（1 本の PR のブランチを 2 人で持たないため）。ユーザーが要らないと言ったら「しない」にし、原文を理由に書く。
 
@@ -183,10 +189,11 @@ staff タブ（常駐）
 - **done が来たら**: 読んで、ユーザーに 1〜3 行で伝える。PR があれば、URL を必ず添える（draft ならそう書く）。PR を作らなかったなら、その理由（リポジトリの決まりなど）と、変更が残っている場所を伝える。「ユーザーの判断事項」があれば聞く。「他のタスクに影響する発見」があれば、関係する staff に伝える。done の「スキルの学び」に PR があれば、pr と同じく PR スタックに足す（積んだ PR なら、もうあるので足さない）。「done に書くだけ」の学びは、その PR の担当の staff に、task.md の追加で渡す。その staff の順番待ちのタスクがあれば渡す。無ければ、常駐の staff は閉じずに待機にし、`staff-extra` タブの staff はペインを閉じる。そのあと、ほかの待ちのタスクがあれば 4. の順で渡す。
 - **入れ替え（文脈が膨らんだら）**: 文脈が長くなると、指示や経緯の取り違えが増える（Chroma の Context Rot、Anthropic の Effective context engineering）。chief は、staff と自分の入れ替えを、工程やタスクの切れ目で見る。
   - **目安**: 文脈が自動圧縮の窓の半分（約 180K トークン）を超えていたら入れ替える。2 回目の圧縮を待たない。同じ取り違えを 2 回直しても続くときも入れ替える。180K はこのスキルで決めた目安で、資料の数値ではない。
-  - **staff の入れ替え**: その staff に、[assets/handoff.md](assets/handoff.md) の形で `REPORT_DIR/staff-<N>.handoff.md` を書かせる（.tmp から mv。書いたら done）。そのペインに `/clear` を送り、同じ名前のまま、最初の指示で handoff.md と task.md を読ませる。ペインは閉じない。ユーザーに 1 行で伝える。
-  - **chief 自身の入れ替え**: chief は自分を起動し直せない。`REPORT_DIR/chief.handoff.md`（同じ形。ユーザタスク、PR スタック、staff の分担、決定と承認の原文を書く）と `status.json` を書き、ユーザーに、chief のペインで `/clear` を打ってから、次の 1 文で起動し直すよう頼む。
+  - **引き継ぎは mstack の [handoff](../handoff/SKILL.md) を使う。** メモの書き方、置き方、読み直して続ける手順は handoff に従い、ここには chief と staff に依ることだけを書く。 chief はリポジトリと Issue に書かないので、handoff の 1.（残すものを正本に移す）は、移していないものを staff に頼むか、メモの「未決」に書く。
+  - **staff の入れ替え**: その staff のペインに `/handoff <REPORT_DIR>/staff-<N>.handoff.md で書いて。書いたら done` を送る。done が来たら、そのペインに `/clear` を送り、同じ名前のまま、`/handoff <REPORT_DIR>/staff-<N>.handoff.md を読んで続きから。そのあと <REPORT_DIR>/staff-<N>.task.md を読む` を送る。ペインは閉じない。ユーザーに 1 行で伝える。
+  - **chief 自身の入れ替え**: chief は自分を起動し直せない。handoff で `REPORT_DIR/chief.handoff.md` を書き（handoff の形に、ユーザタスク、PR スタック、staff の分担を足す）、`status.json` を書き、ユーザーに、chief のペインで `/clear` を打ってから、次の 1 文で起動し直すよう頼む。
     `/chief-of-staff REPORT_DIR=<REPORT_DIR> で続きから。<REPORT_DIR>/chief.handoff.md と status.json を読んで、いまの staff、user-input、状況のペインを使い続けて`
-  - **起動し直した chief**: 依頼に `REPORT_DIR` があれば、2. で新しく作らず、`chief.handoff.md` と `status.json` を読む。staff、user-input、状況のペインは作り直さず、`rex block ls --json`（herdr なら `herdr pane list`）のラベルで見つけて使い続ける。`wait-reports.mjs` の待ち受けだけ動かし直す。
+  - **起動し直した chief**: 依頼に `REPORT_DIR` があれば、2. で新しく作らず、handoff の「続ける」の手順で `chief.handoff.md` を読み、`status.json` を読む。staff、user-input、状況のペインは作り直さず、`rex block ls --json`（herdr なら `herdr pane list`）のラベルで見つけて使い続ける。`wait-reports.mjs` の待ち受けだけ動かし直す。
 - **staff の様子がおかしいとき**（長く動きが無い、許可を求める画面で止まっている）: ペインの出力を末尾だけ読んで状態を確かめる。許可の画面なら、何を許可するかをユーザーに聞いてから答える。chief が勝手に許可しない。
 - **返信の前に PR を読み直す。** ユーザーに返信（報告）するときは、そのたびに、書く前に次の順で行う。前に読んだ状態を覚えていても、使い回さない。
   1. `pr-status.mjs` に PR スタックの全部の URL を渡して、状態を読み直す
@@ -199,8 +206,9 @@ staff タブ（常駐）
   - PR スタック: 開いている PR のキュー。先にマージするものから上に並べる。積んだ PR（前の PR のブランチを base にした PR）は、base の PR を上に置く。それ以外は、作った順（古いものが上）。列は PR（URL）、担当の staff、単位、状態。
     - 状態は、報告の直前に [scripts/pr-status.mjs](scripts/pr-status.mjs) にスタックの URL をまとめて渡し、1 回で読み直す（`node "${CLAUDE_SKILL_DIR}/scripts/pr-status.mjs" <URL>...`）。PR ごとに 1 行で、draft / レビュー待ち / 変更を求められた / 承認済み / マージ済み / 閉じた / 読めない が出る。開いた PR が base と衝突していれば `衝突あり: …`、GitHub がまだ判定していなければ `衝突: 判定中 …` も出る。`reviewDecision` が空の開いた PR は、レビューの要らないリポジトリでもレビュー待ちと出る。積んだ PR（base が既定のブランチでない）には `base: <ブランチ>` も出る。
     - **衝突している PR は、レビュー待ちと報告しない。** 状態を「衝突あり（<staff>が解く）」と書き、ユーザーにレビューもマージも頼まない。その PR の担当の staff（いなければ空いている staff）に、base を取り込んで衝突を解かせる（`git merge origin/<base>`。force push しない）。状態は `reviewDecision` だけで決まるので、衝突していてもレビュー待ちと出る。「判定中」なら、次の報告で読み直す。
+    - **`Closes なし` の PR は、マージを頼む前に直させる。** `pr-status.mjs` は、開いた PR の本文が Issue を `Refs` で指すだけで、閉じるキーワードが 1 本も無ければ `Closes なし: …` を出す。出たら、その PR の staff に、`Refs` の Issue がこの PR で終わるかを確かめさせ（create-pr の `link-issues.mjs` が、この PR で終わりそうな Issue に `WARN` を出す）、終わるなら本文を `Closes` に直させてから、ユーザーにマージを頼む。終わらない（スキルの改善の PR など）と staff が答えたら、そのまま進めてよい。
     - **積んだ PR は、下がマージされたら、base を既定のブランチに付け替えてからマージする。** 付け替えずにマージすると、マージ済みの下のブランチに入るだけで、中身が既定のブランチに入らない。`pr-status.mjs` は、base のブランチの PR がマージ済みなら「付け替え要」を出す。出たら、付け替えをユーザタスクに足す（その PR の staff に付け替えさせてもよいかも聞く）。
-    - マージ済みの PR の本文に `Closes` があれば、その PR を作った staff に、Issue が閉じたかを確かめさせる（`node <create-pr のスキルのディレクトリ>/scripts/link-issues.mjs --pr <URL>` が、開いたままの Issue に `NG` を出す）。開いたままなら、その Issue を `Closes` で結んだ新しい PR で閉じさせる。
+    - マージ済みの PR の本文に `Closes` か `Refs` があれば、その PR を作った staff に、Issue が閉じたかを確かめさせる（`node <create-pr のスキルのディレクトリ>/scripts/link-issues.mjs --pr <URL>` が、`Closes` で開いたままの Issue に `NG` を、`Refs` だけで指した、終わっていそうな開いた Issue に `WARN` を出す）。閉じるはずの Issue が開いたままなら、その Issue を `Closes` で結んだ新しい PR で閉じさせる。
     - 読み直してマージ済みなら、その時点でスタックから外し、表の上の文で「`マージされた: [#<n>](<URL>)`」と 1 回だけ伝える。
     - マージ済みと分かった PR に、積んでいた staff がいれば（`status.json` の `pr`、またはその PR を作った staff）、その staff に、マージのあとに push して漏れたコミットが無いか確かめさせる（`gh pr view <URL> --json headRefOid` でマージのときの PR の先頭を読み、`git log <その先頭>..origin/<ブランチ>` が空でなければ漏れている。squash でマージしたリポジトリでも、この比べ方なら漏れだけが出る）。漏れていれば、最新の既定のブランチから切った新しい PR に移させる。
     - マージ済みを見たら、その PR のために作った worktree を消す指示を、その PR を作った staff に送る（chief は自分で消さない。その staff がいなければ、ほかの staff に送る）。worktree の場所は、staff の done の「残した worktree」で知る。指示には次を書く:
@@ -215,6 +223,7 @@ staff タブ（常駐）
       - どれかで止まったら（残りがある、ほかの worktree が使っている、fast-forward できない）戻さずに、理由を question か done に書く。chief はユーザタスクに載せる
     - 閉じた（マージされずに閉じた）PR も、その時点でスタックから外し、「`マージされずに閉じた: [#<n>](<URL>)`」と 1 回だけ伝える。その PR に積んだ PR が残っていれば、どうするか（base を付け替える、閉じる）をユーザタスクに足す。マージ済みのときも、積んだ PR の付け替えを足す（上の「付け替え要」）。
   - ユーザタスク: ユーザーの判断や操作を待っていること。staff の question、done の「ユーザーの判断事項」、ユーザーのレビューやマージを待つ PR、許可の画面で止まっている staff、リポジトリの決まりでコミットや PR を残したままの変更（ユーザーのコミット待ち）、ユーザーに実行してほしいスクリプト（1 行のコマンドと一緒に）。それぞれ、何を、誰が（どの staff が）待っているかを書く。済んだものは外す。
+    - **staff が作業中か質問中の PR に関わるユーザタスクは、載せない。** その PR のレビューとマージも、その PR についての判断事項（名前、案の選択など）も、その staff の done を受けてから載せる。書きかけの PR を見せると、レビューのやり直しになったり、積んでいる途中でマージされたりするため（2. の「staff が PR に積む作業をしているときは」と同じ理由）。載せていた PR に staff がまた積み始めたら（task を渡したとき）、その PR のユーザタスクを外し、次の done で載せ直す。例外は、その staff の question で、staff が答えを待っているので、すぐ載せる。
     - **どのユーザタスクにも、判断の中身の要約（案があるなら案そのもの）と、見に行く所（PR のファイルの URL、Issue の URL、リポジトリのファイルのパスと節）を書く。** ユーザーに「案とは？」「どこを見ればいい？」と聞き返させないため。`status.json` では `user_tasks` の `what` と `source`（複数可）に書き、ペインは URL をリンクにして併記する。staff の question や done に見に行く所が無ければ、staff に聞いてから載せる。
 - ユーザーに聞かれたら、タスクの一覧（内容、担当の staff、状態: 待ち / 作業中 / 質問中 / 完了 / 一部 / ブロック / 失敗、PR）を表で出す。形は [assets/status-report.md](assets/status-report.md) の「staff（求められたときだけ）」。待機中の常駐がいれば、それも添える。求められなければ、staff の表は付けない。
 

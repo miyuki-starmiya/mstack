@@ -121,7 +121,16 @@ function readStatus() {
 
 async function refreshGit() {
   const repos = status?.repos ?? [];
-  worktrees = (await Promise.all(repos.map(readWorktrees))).filter(Boolean);
+  // repos に同じリポジトリの worktree が重なって入っても、リポジトリを 1 回だけ出す。git worktree list の先頭（元の作業ツリー）は、
+  // どの worktree で読んでも同じなので、それで重ねる。重ねないと、同じ worktree を「ほか」と数え、「ほかでも持つ」を誤って出す
+  const seen = new Set();
+  worktrees = (await Promise.all(repos.map(readWorktrees))).filter((r) => {
+    const key = r?.trees[0]?.path ?? r?.repoDir;
+    if (!r || seen.has(key)) return false;
+    seen.add(key);
+    r.repoDir = key; // 見出しは、worktree のパスが入っていても元の作業ツリーで出す
+    return true;
+  });
 }
 
 async function refreshGh() {
@@ -214,6 +223,7 @@ function lines() {
     L.push(item(n, `${num}  ${state}  ${p.staff ?? ""}`));
     if (i?.conflict && worker) L.push(sub(danger(`衝突あり: base の ${i.pr.baseRefName} と衝突`)));
     if (i?.mergeUnknown) L.push(sub(dim("衝突: 判定中")));
+    if (i?.refsOnly) L.push(sub(danger("Closes なし（Refs だけ。マージしても Issue は閉じない）")));
     L.push(sub(dim([repo, p.unit].filter(Boolean).join("  "))));
     if (i?.base) L.push(sub(dim(`base: ${i.base}`)));
     if (i?.retarget) {
@@ -232,7 +242,17 @@ function lines() {
   L.push("", bold("■ ユーザタスク"));
   // ユーザタスクの節は、どれもユーザーがすることなので色を付けない
   let k = 0; // 番号を付ける（PR スタックと同じく右寄せ）
+  // staff が作業中か質問中の PR に関わるユーザタスク（見に行く所がその PR）は、まだユーザーのすることではない。
+  // chief が載せてしまっても、ユーザーが書きかけの PR をレビューやマージしないよう、薄字にして待つと出す（その staff の question は除く）
+  const working = (status.staff ?? []).filter((s) => s.pr && ["作業中", "質問中"].includes(s.state));
+  const prOf = (u) => /^https:\/\/github\.com\/[^/]+\/[^/]+\/pull\/\d+/.exec(u ?? "")?.[0];
   for (const t of tasks) {
+    const src0 = [t.source ?? []].flat().filter(Boolean);
+    const busy = t.kind !== "質問" && working.find((w) => src0.some((x) => prOf(x) === prOf(w.pr)));
+    if (busy) {
+      L.push(item(++k, dim(`${t.what}（${busy.name} が作業中。done のあとに載せる）`)));
+      continue;
+    }
     L.push(`${item(++k, t.what)}${t.staff || t.kind ? dim(`（${[t.staff, t.kind].filter(Boolean).join("・")}）`) : ""}`);
     const src = [t.source ?? []].flat().filter(Boolean);
     // 1 つずつ行を分ける（パスは長く、並べると幅に収まらないため）

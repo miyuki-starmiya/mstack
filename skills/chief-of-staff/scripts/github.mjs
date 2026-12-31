@@ -56,14 +56,25 @@ export function stateLabel(pr) {
 // 開いた PR は、base との衝突（mergeable）も読む。状態の言葉（レビュー待ちなど）は reviewDecision だけで決まり、
 // 衝突していてもレビュー待ちと出る。衝突した PR をユーザーにレビューとマージを頼まないよう、別に読む
 // mergeable が UNKNOWN のときは、GitHub がまだ判定していない（読むと判定が始まる）。次に読むときに分かる
+// 開いた PR が本文で Issue を Refs で指すだけで、閉じるキーワード（Closes・Fixes・Resolves）が 1 本も無ければ、refsOnly に印を付ける。
+// マージしても Issue が閉じず、Development 欄にも載らないため。この PR で Issue が終わるなら、マージの前に本文を Closes に直させる
+const REFS = /\brefs?\b:?\s+(?:https:\/\/github\.com\/[\w.-]+\/[\w.-]+\/issues\/\d+|(?:[\w.-]+\/[\w.-]+)?#\d+)/i;
+const NOT_PROSE = /<!--[\s\S]*?-->|^(```|~~~)[\s\S]*?^\1[^\n]*$|`[^`\n]*`/gm;
+const CLOSING = /\b(?:close[sd]?|fix(?:e[sd])?|resolve[sd]?)\b:?\s+(?:https:\/\/github\.com\/[\w.-]+\/[\w.-]+\/issues\/\d+|(?:[\w.-]+\/[\w.-]+)?#\d+)/i;
+export function refsWithoutClosing(pr) {
+  const text = (pr.body ?? "").replace(NOT_PROSE, "");
+  return REFS.test(text) && !CLOSING.test(text);
+}
+
 export async function readPr(url) {
-  const pr = await json("gh", ["pr", "view", url, "--json", "number,title,state,isDraft,reviewDecision,baseRefName,headRefName,headRefOid,mergeable"]);
+  const pr = await json("gh", ["pr", "view", url, "--json", "number,title,state,isDraft,reviewDecision,baseRefName,headRefName,headRefOid,mergeable,body"]);
   const repo = repoOfUrl(url);
-  const info = { url, repo, pr, state: stateLabel(pr), base: null, retarget: null, conflict: false, mergeUnknown: false };
+  const info = { url, repo, pr, state: stateLabel(pr), base: null, retarget: null, conflict: false, mergeUnknown: false, refsOnly: false };
   if (!pr || !repo) return info;
   if (pr.state === "OPEN") {
     info.conflict = pr.mergeable === "CONFLICTING";
     info.mergeUnknown = pr.mergeable === "UNKNOWN";
+    info.refsOnly = refsWithoutClosing(pr);
   }
   const main = await defaultBranch(repo);
   if (pr.baseRefName !== main) {

@@ -36,9 +36,11 @@ PR で進めている Issue は、`gh issue close` や画面のボタンで閉�
 | Issue の状態 | 書くもの |
 | --- | --- |
 | 開いていて、開いた sub-issue が無く、この PR で終わる | `Closes` |
-| 開いた sub-issue がある（PR が何本もぶら下がる親） | その PR が進める sub-issue を `Closes`。親は `Refs`（親は sub-issue から辿れる） |
+| 開いた sub-issue がある（PR が何本もぶら下がる親） | その PR が進める sub-issue を `Closes`。親は `Refs`（親は sub-issue から辿れる）。ただし、この PR で開いた sub-issue がすべて閉じ、親の完了条件も満たすなら、親も `Closes`（GitHub は、sub-issue がすべて閉じても親を閉じないため） |
 | 本文やチェックリストで、ほかの PR も要ると分かる | PR ごとの sub-issue を切り、この PR の sub-issue を `Closes`。元の Issue は親として `Refs` |
 | すでに閉じている（見直しの PR など） | `Refs`。見直しを Issue で追うなら、新しい Issue を切って `Closes` |
+
+**その Issue の完了条件を満たす PR（最後の PR）は、必ず `Closes` にする。** `Refs` だけの PR がマージされると、Issue は開いたまま残り、閉じるための PR がもう 1 本要る。編集者やユーザーの確認を待つ Issue（工程や決定を「確定」にする Issue など）も、確認は PR のレビューとマージで行うので、成果の PR を `Closes` にする。確認の前にマージされたくなければ、PR を draft にする。
 
 sub-issue と状態は `gh issue view <番号> --repo <owner/repo> --json state,title,body` と `gh api repos/<owner>/<repo>/issues/<番号>/sub_issues --jq '.[] | select(.state == "open") | .number'` で確かめる。どちらとも決められなければ聞く。
 
@@ -68,5 +70,6 @@ node "${CLAUDE_SKILL_DIR}/scripts/link-issues.mjs" --pr <PR の URL> --dry-run  
 - 既に載っている Issue には何もしない（`OK`）。繋いだ Issue は `LINKED`、読み直しても載らなかった Issue は `NG` で出し、`NG` があれば終了コード 1。
 - 本文の `Closes` は消さない。Issue を閉じるのは、本文の `Closes` か、繋いだ PR のマージ。
 - `Refs` の Issue は繋がない。繋ぐと、その PR のマージで Issue が閉じる。
+- `Refs` だけで指した開いた Issue のうち、開いた sub-issue が無いか、開いた sub-issue がすべてこの PR の `Closes` にあるもの（この PR で終わりそうなもの）には、`WARN` を出す。終了コードは変えない（スキルの改善の PR が作業の Issue を `Refs` で指すように、閉じないのが正しい PR もあるため）。`WARN` が出たら、その Issue がこの PR で終わるかを確かめ、終わるならマージの前に本文を `Closes` に直して流し直す。終わらないなら、残りの PR ごとの sub-issue を切って `Closes` で結ぶ（2.）。
 
 マージで Issue が閉じるのは、PR が既定のブランチにマージされたときだけ。積んだ PR（base が別の PR のブランチ）は、下の PR がマージされて base を既定のブランチに付け替えてからマージする。付け替えずにマージすると、中身も既定のブランチに入らず、Issue も閉じない。

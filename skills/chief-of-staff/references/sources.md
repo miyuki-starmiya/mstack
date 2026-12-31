@@ -4,7 +4,7 @@
 
 | 記号 | 資料 | 日付 | 根拠にした決まり |
 | --- | --- | --- | --- |
-| A | [Anthropic, Effective harnesses for long-running agents](https://www.anthropic.com/engineering/effective-harnesses-for-long-running-agents) | 2025-11-26 | 入れ替えの引き継ぎメモ（handoff.md）。新しい文脈は、進捗のファイルと git を読んで続きから始める |
+| A | [Anthropic, Effective harnesses for long-running agents](https://www.anthropic.com/engineering/effective-harnesses-for-long-running-agents) | 2025-11-26 | 入れ替えの引き継ぎメモ（mstack の handoff スキル）。新しい文脈は、進捗のファイルと git を読んで続きから始める |
 | B | [Anthropic, How we built our multi-agent research system](https://www.anthropic.com/engineering/multi-agent-research-system) | 2025-06-13 | 指示に目的・出力の形・境界を書く。新しい文脈への引き継ぎ。同時に動かす数を抑える（トークンが増える） |
 | C | [Cognition, Multi-Agents: What's Actually Working](https://cognition.com/blog/multi-agents-working) | 2026-04-22 | 文脈を渡し、手順は指示しない。発見を他のタスクに伝える。書き込みを分ける。文脈が膨らむと質が落ちる |
 | D | [Claude Code Docs, Agent teams](https://code.claude.com/docs/en/agent-teams) | 日付なし（v2.1.317 までの記述。実験的機能） | 会話の履歴は引き継がれないので指示に書く。ファイルの持ち主を分ける。3〜5 人から始める。小さいタスクをまとめる |

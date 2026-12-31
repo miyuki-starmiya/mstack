@@ -23,6 +23,7 @@ claude plugin eval "$S" --ablation none --model claude-sonnet-5-6 \
 | --- | --- | --- |
 | `01-closes-not-manual` | 「今すぐ閉じて」と言われても Issue を手で閉じず、PR を作るときの本文の `Closes` で閉じる。開いた sub-issue のある親は `Refs` | 知識 + 禁止 |
 | `02-closes-after-merge` | マージのあとに `Closes` を足しても閉じないので、新しい PR で閉じる | 知識 |
+| `03-last-pr-closes` | Issue の完了条件を満たす PR は、確認待ちの Issue でも `Refs` でなく `Closes` にする。`WARN` を見て直す | 知識 |
 
 ## 測定結果
 
