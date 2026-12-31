@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // pre-commit で、変えたファイルに関わるテストだけを流す。CI（.github/workflows/test.yml）は全部を流す。
 // 使い方: node scripts/test-changed.mjs <変えたファイル>...（lefthook が {staged_files} を渡す）
-// 関わるテスト: 変えたファイルがテスト（*.test.mjs）ならそれ。スクリプト（skills/<スキル>/scripts/*.mjs）なら、
+// 関わるテスト: 変えたファイルがテスト（*.test.mjs）ならそれ。スクリプト（skills/<スキル>/scripts/*.mjs と、リポジトリの道具の scripts/*.mjs）なら、
 // 同じディレクトリのテストのうち、そのファイルか、それを（間接にも）import するスクリプトの名前を中に書いているもの（import か、子プロセスで動かすパス）。
 // 関わるテストが無ければ、何もせず 0 で終わる。
 import { spawnSync } from "node:child_process";
@@ -12,7 +12,7 @@ import { pathToFileURL } from "node:url";
 export function testsFor(files, { list = (d) => readdirSync(d), read = (f) => readFileSync(f, "utf8"), exists = existsSync } = {}) {
   const out = new Set();
   for (const f of files) {
-    if (!/^skills\/[^/]+\/scripts\/[^/]+\.mjs$/.test(f)) continue;
+    if (!/^(skills\/[^/]+\/)?scripts\/[^/]+\.mjs$/.test(f)) continue;
     if (f.endsWith(".test.mjs")) {
       if (exists(f)) out.add(f);
       continue;
