@@ -214,6 +214,7 @@ function lines() {
     L.push(item(n, `${num}  ${state}  ${p.staff ?? ""}`));
     if (i?.conflict && worker) L.push(sub(danger(`衝突あり: base の ${i.pr.baseRefName} と衝突`)));
     if (i?.mergeUnknown) L.push(sub(dim("衝突: 判定中")));
+    if (i?.refsOnly) L.push(sub(danger("Closes なし（Refs だけ。マージしても Issue は閉じない）")));
     L.push(sub(dim([repo, p.unit].filter(Boolean).join("  "))));
     if (i?.base) L.push(sub(dim(`base: ${i.base}`)));
     if (i?.retarget) {
