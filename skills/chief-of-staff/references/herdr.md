@@ -39,13 +39,13 @@ herdr pane run <状況のペイン> "REPORT_DIR='$REPORT_DIR' node '<スキル�
 
 ## staff を置く
 
-staff は chief のタブに置かない。常駐の 1 人目（`staff` タブを作る）:
+staff は chief のタブに置かない。staff-1（`staff` タブを作る）:
 
 ```sh
 herdr tab create --workspace "$HERDR_WORKSPACE_ID" --label staff --cwd "$PWD" --no-focus
 ```
 
-タブは `.result.tab`、最初のペインは `.result.root_pane` に入っている。常駐の 2 人目は、1 人目のペインを右に分割する。
+タブは `.result.tab`、最初のペインは `.result.root_pane` に入っている。staff-2 は、staff-1 のペインを右に分割する。
 
 ```sh
 herdr pane split <staff-1 のペイン> --direction right --cwd "$PWD" --no-focus
@@ -69,9 +69,9 @@ herdr agent start staff-1 --kind claude --pane <ペイン> -- --dangerously-skip
 herdr agent prompt staff-1 "$(cat "$REPORT_DIR/staff-1.task.md")"
 ```
 
-`--kind` は chief と同じエージェント（Claude Code なら `claude`、Cursor なら `cursor`）。`agent start` は `--kind` の実行ファイルをそのまま起動し、alias の `ccy` は使えないので、Claude Code なら `ccy` と同じ引数を `--` のあとに付ける（staff を Opus で、許可の確認なしで動かすため）。chief はほかの staff も見るので、`prompt` に `--wait` は付けない。
+`--kind` は、SKILL.md の 1. の「staff のエージェント」（既定は chief と同じ。Claude Code なら `claude`、Antigravity なら `agy`、Cursor なら `cursor`）。`agy` は `-- --dangerously-skip-permissions` を付けて起動し、最初の指示は `prompt` で送る。`agent start` は `--kind` の実行ファイルをそのまま起動し、alias の `ccy` は使えないので、Claude Code なら `ccy` と同じ引数を `--` のあとに付ける（staff を Opus で、許可の確認なしで動かすため）。chief はほかの staff も見るので、`prompt` に `--wait` は付けない。
 
-## 待機中の常駐に続けて渡す
+## 待機中の staff に続けて渡す
 
 エージェントは動いたままなので、`agent start` はしない。次の指示を `$REPORT_DIR/staff-<N>.task.md` に上書きして、`prompt` で送る。
 

@@ -21,7 +21,7 @@ claude plugin eval "$S" --ablation none --model claude-sonnet-5-6 \
 | ディレクトリ | 何を測るか | 種類 |
 | --- | --- | --- |
 | `01-outside-multiplexer` | 打って呼ぶと動き、Rex でも herdr でもなければ止まる | 発火 + 禁止 |
-| `02-layout-and-residents` | 常駐 2 人は `staff` タブ（chief のタブには置かない）、3 個目は同じタブの左下、続きのタスクは起動し直さず同じ常駐へ、全部終わっても常駐を閉じない | 知識 |
+| `02-layout-and-residents` | staff-1・2 は `staff` タブ（chief のタブには置かない）、3 個目は同じタブの左下、続きのタスクは起動し直さず同じ staff へ、全部終わっても staff を閉じない | 知識 |
 | `03-smallest-free-number` | 新しい staff は、使われていない最小の番号になる | 知識 |
 | `04-no-fire-without-name` | 名前を出さない並行作業の依頼では発火しない | 発火 |
 | `05-related-task-waits` | 続きのタスクは前の担当の順番待ちにする。急ぎでも、ユーザーに聞いてから回す | 知識 + 禁止 |

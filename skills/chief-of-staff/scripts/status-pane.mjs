@@ -195,7 +195,7 @@ function lines() {
     // 置く場所は番号で決まる（1 つのタブに 4 人、左上 → 右上 → 左下 → 右下）。どのペインかを探しやすくするため、タブと一緒に出す
     const n = Number(/^staff-(\d+)$/.exec(s.name ?? "")?.[1]);
     const place = n >= 1 ? ["左上", "右上", "左下", "右下"][(n - 1) % 4] : "";
-    const where = [s.tab, place].filter(Boolean).join("・");
+    const where = [s.tab, place, s.agent].filter(Boolean).join("・"); // agent は起動のコマンドの名前（ccy、agy など）
     L.push(item(++m, `${s.name}  ${state}${marks.length ? `  ${dim(marks.join("・"))}` : ""}${where ? dim(`  [${where}]`) : ""}`));
     if (s.task) L.push(sub(s.task));
   }

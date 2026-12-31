@@ -25,16 +25,16 @@ rex send -b "$user_input_block" "REPORT_DIR='$REPORT_DIR' CHIEF='$chief_block' n
 
 ## user-input を起動し直す
 
-ペインは閉じずに、中継だけを入れ替える（スクリプトの新しい版を使うときなど）。Ctrl+C を 2 回送る（1 回目で入力を消し、空になった 2 回目で終える）。そのあと、開くときと同じコマンドを送る。
+ペインは閉じずに、中継だけを入れ替える（スクリプトの新しい版を使うときなど）。`scripts/restart-user-input.mjs` が、ユーザーの打ちかけを消さない順でする。
 
 ```sh
-rex send-key -b "$user_input_block" ctrl+c && sleep 0.3 &&
-  rex send-key -b "$user_input_block" ctrl+c && sleep 1 &&
-  rex send -b "$user_input_block" "clear; REPORT_DIR='$REPORT_DIR' CHIEF='$chief_block' node '<スキルのディレクトリ>/scripts/user-input.mjs'" &&
-  rex send-key -b "$user_input_block" enter
+REPORT_DIR='<REPORT_DIR>' node '<スキルのディレクトリ>/scripts/restart-user-input.mjs'
 ```
 
-ユーザーが打ちかけの入力は、Ctrl+C で消える。起動し直す前に、打ちかけが無いかをユーザーに確かめる。
+1. 画面の最後の行が空のプロンプト（`>` だけ）かを `rex capture` で見る。打ちかけがあれば、何も打たずに止まる（終了コード 1）。そのときは、ユーザーが送り終えてから流し直す
+2. Ctrl+D を送る。中継は、入力が空のときの Ctrl+D で終わり、入力があれば終えない。Ctrl+C は送らない（入力を消すため）。Esc を持ち越した古い中継は 1 回目の Ctrl+D を捨てるので、終わらなければもう 1 回だけ送る
+3. ペインの前面のプロセスがシェルに戻ったことを、`rex api call -s <セッション> com.superlogical.terminal.process '{"block_id":"<block>"}'` の `foreground.name` で確かめてから、開くときと同じコマンドを打つ。戻っていなければ、何も打たずに止まる。シェルに戻る前に打つと、コマンドが中継の入力に入り、chief へのメッセージとして送られてしまう
+4. 前面が `node` になり、中継の案内が画面に出たことを確かめる
 
 ## 状況のペインを開く
 
@@ -72,7 +72,7 @@ staff4_block=$(rex split -b "$staff2_block" --split=below --ratio 50 --label sta
 
 `staff-extra` タブは、同じ形で `rex window new staff-extra` から作り、staff-5（左上）、staff-6（staff-5 の右）、staff-7（staff-5 の下）、staff-8（staff-6 の下）を置く。
 
-基準の block が閉じているとき（一時の staff が閉じて番号が空いたとき）:
+基準の block が閉じているとき（整理で staff を閉じて番号が空いたとき）:
 
 | 置く場所 | 同じ列の block があれば | 同じ列が無ければ |
 | --- | --- | --- |
@@ -85,7 +85,7 @@ staff4_block=$(rex split -b "$staff2_block" --split=below --ratio 50 --label sta
 
 ## タスクを渡す
 
-ペインはシェルで開くので、エージェントを起動してから指示を送る。Claude Code なら `ccy` で起動し、指示を起動時の引数で渡す。`ccy` は zsh の alias で、ペインの対話シェルに打ち込むので展開される（chief の Bash ツールのシェルでは読み込まれないので、chief が直接は呼ばない）。
+ペインはシェルで開くので、エージェントを起動してから指示を送る。エージェントは SKILL.md の 1. の「staff のエージェント」（既定は chief と同じ）。Claude Code なら `ccy` で起動し、指示を起動時の引数で渡す。`ccy` は zsh の alias で、ペインの対話シェルに打ち込むので展開される（chief の Bash ツールのシェルでは読み込まれないので、chief が直接は呼ばない）。
 
 ```sh
 rex send -b "$block" "ccy \"\$(cat '$REPORT_DIR/staff-<N>.task.md')\"" &&
@@ -94,9 +94,16 @@ rex send -b "$block" "ccy \"\$(cat '$REPORT_DIR/staff-<N>.task.md')\"" &&
 
 `ccy` が無い環境では、`ccy` を `claude --dangerously-skip-permissions --model claude-opus-5-5` に置き換えて送る。
 
+Antigravity（Gemini）なら `agy -i` で起動し、最初の指示を渡してそのまま対話を続ける。続けて渡す指示と question の答えは、Claude Code と同じく `rex send` で送る。
+
+```sh
+rex send -b "$block" "agy -i \"\$(cat '$REPORT_DIR/staff-<N>.task.md')\"" &&
+  rex send-key -b "$block" enter
+```
+
 指示はいったん `$REPORT_DIR/staff-<N>.task.md` に書いてから渡す（引用符の崩れを避けるため）。
 
-## 待機中の常駐に続けて渡す
+## 待機中の staff に続けて渡す
 
 エージェントは動いたままなので、起動し直さない。次の指示を `$REPORT_DIR/staff-<N>.task.md` に上書きし、動いているエージェントにそのファイルを読むように送る。
 

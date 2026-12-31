@@ -400,7 +400,12 @@ function handle(data) {
     if (c === "\x1b") {
       flush();
       if (s.length === 1) {
+        // 単独の Esc（IME の変換の取り消しなど）か、Alt と組むキーの前半。すぐに次が来なければ単独の Esc とみなして捨てる。
+        // 持ち越したままにすると、あとで押した Ctrl+C が Alt+Ctrl+C になって効かない
         pending = s;
+        setTimeout(() => {
+          if (pending === "\x1b") pending = "";
+        }, 50).unref();
         return;
       }
       if (s[1] === "[" || s[1] === "O") {
@@ -419,6 +424,11 @@ function handle(data) {
         continue;
       }
       const ch = String.fromCodePoint(s.codePointAt(1));
+      // Esc のあとの Ctrl のキー（Ctrl+C、Ctrl+D など）は Alt と組まない。Esc は捨て、キーはそのまま扱う（Alt+Enter と Alt+Backspace は組む）
+      if (ch < " " && !["\r", "\n", "\b"].includes(ch)) {
+        s = s.slice(1);
+        continue;
+      }
       s = s.slice(1 + ch.length);
       meta(ch);
       continue;
