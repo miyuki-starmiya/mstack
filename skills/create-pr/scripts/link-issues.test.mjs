@@ -3,7 +3,7 @@
 //   node --test skills/create-pr/scripts/
 import assert from "node:assert/strict";
 import test from "node:test";
-import { closingRefs, normalizeRef } from "./link-issues.mjs";
+import { closingRefs, normalizeRef, refsOnly } from "./link-issues.mjs";
 
 const repo = "o/r";
 
@@ -30,4 +30,9 @@ test("--expect の値を owner/repo#番号 にする", () => {
   assert.equal(normalizeRef("#4", repo), "o/r#4");
   assert.equal(normalizeRef("x/y#5", repo), "x/y#5");
   assert.equal(normalizeRef("https://github.com/x/y/pull/6", repo), null);
+});
+
+test("Refs の Issue を拾い、Closes でも指した Issue とコードの中は除く", () => {
+  const body = "Refs #12\nRef other/repo#13\nRefs #14\nCloses #14\n`Refs #15`\nrefs https://github.com/x/y/issues/16";
+  assert.deepEqual(refsOnly(body, repo), ["o/r#12", "other/repo#13", "x/y#16"]);
 });
