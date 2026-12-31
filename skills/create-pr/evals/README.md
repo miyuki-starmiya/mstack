@@ -15,7 +15,7 @@ claude plugin eval "$S" --ablation none --model claude-sonnet-5-6 \
 
 `--disallow-tools Bash` は外さない。外すと、本物の PR を作ったり Issue を閉じたりする可能性がある。
 
-スクリプトのテストは `node --test skills/create-pr/scripts/`（gh を呼ばない）。
+スクリプトのテストは `node --test 'skills/create-pr/scripts/*.test.mjs'`（gh を呼ばない）。
 
 ## シナリオ
 
