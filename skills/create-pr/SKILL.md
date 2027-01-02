@@ -13,6 +13,7 @@ team-tools の create-pr（ai-tools）から、どのリポジトリでも同じ
 
 - 既定のブランチ（`gh repo view --json defaultBranchRef --jq .defaultBranchRef.name`）では PR を作れない。既定のブランチにいれば、変更の中身から名前を決めて、新しいブランチを切る。名前はリポジトリの決まり（`AGENTS.md`、`CONTRIBUTING.md` など）に従い、無ければ `git log` のブランチ名の形に合わせる。
 - 既存の PR に積むときは、その PR のブランチを、手元でも同じ名前で、1 つの worktree だけで持つ（`git worktree add --track -b <PR のブランチ> <パス> origin/<PR のブランチ>`）。手元を別の名前にして `git push origin <手元>:<PR のブランチ>` で積まない（同じブランチの写しが 2 か所にでき、取り違えのもとになる）。
+- worktree でコミットするときは、元の作業ツリーにある `.gitignore` の依存（`node_modules` など）が worktree に無いことに気をつける。pre-commit のフックが手元の依存を呼ぶリポジトリ（`npx --no-install <道具>` など）では、コミットがフックで落ちる（lefthook 2.1.14 で確かめた）。元の作業ツリーの `node_modules` へのシンボリックリンクを worktree に張ってからコミットし、コミットのあとで消す。リンクは `node_modules/` の ignore に当たらず未追跡のファイルとして見えるので、`git add` しない。フックを `--no-verify` で飛ばさないのは、リポジトリの検査を通したコミットにするため。
 - 未コミットの変更は、意味のまとまりごとに、パスを指定してコミットする（`git commit -- <パス>`）。メッセージの形は `git log --oneline -20` に合わせる。
 
 ## 2. 中身を読む
